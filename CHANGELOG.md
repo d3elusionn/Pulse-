@@ -5,6 +5,8 @@ Todos los cambios relevantes se documentan aquí, de la versión más reciente a
 
 ## v1.0-rc.6 — 2026-12-13
 
+**Compatibility / Compatibilidad:** Android 7.0+ (API 24), required by the Shizuku library. Android 6.0 users can continue with RC 5. / Android 7.0+ (API 24), requerido por la biblioteca Shizuku. Los usuarios de Android 6.0 pueden continuar con RC 5.
+
 ### English
 
 - Optional Advanced Mode (Shizuku v13+, primary user).
