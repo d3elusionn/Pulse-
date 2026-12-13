@@ -230,7 +230,7 @@ public final class MainActivity extends Activity {
         if(AdvancedClient.supported())actionTile(p,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
         actionTile(p,"system",tr("Guía de optimización","Optimization guide"),tr("Recomendaciones y ajustes","Recommendations and settings"),()->guide());
         actionTile(p,"system",tr("Acerca de Pulse","About Pulse"),tr("Privacidad y versión","Privacy and version"),()->aboutPulse());
-        text(body,"Pulse "+editionName()+" · v1.0 RC 8",13,MUTED,true);
+        text(body,"Pulse "+editionName()+" · v1.0 RC 9",13,MUTED,true);
         text(body,tr("Desarrollada con ChatGPT (GPT-6.2).","Developed with ChatGPT (GPT-6.2)."),12,MUTED,false);showFact("preferences");
     }
     private LinearLayout body;
@@ -1105,7 +1105,7 @@ public final class MainActivity extends Activity {
     }
     private String editionName(){return AdvancedClient.supported()?"Advanced":"Standard";}
     private void aboutPulse(){
-        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse "+editionName()+" · v1.0 RC 8");
+        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse "+editionName()+" · v1.0 RC 9");
         LinearLayout p=card();text(p,tr("Diagnóstico y mantenimiento de Android","Android diagnostics and maintenance"),19,INK,true);
         text(p,AdvancedClient.supported()?tr("Antes Galaxy Optimizer. Advanced: Android 7 o superior; Shizuku opcional.","Formerly Galaxy Optimizer. Advanced: Android 7 or later; optional Shizuku."):tr("Antes Galaxy Optimizer. Standard: Android 6 o superior; sin Shizuku.","Formerly Galaxy Optimizer. Standard: Android 6 or later; no Shizuku."),14,MUTED,false);
         text(p,tr("Desarrollada con ChatGPT (GPT-6.2 by OpenAI).","Developed with ChatGPT (GPT-6.2 by OpenAI)."),13,MUTED,false);
@@ -1270,6 +1270,13 @@ public final class MainActivity extends Activity {
         if(bg&&Build.VERSION.SDK_INT<28){text(body,tr("Requiere Android 9 o superior.","Requires Android 9 or later."),14,MUTED,false);return;}
         if(art&&Build.VERSION.SDK_INT<26){text(body,tr("Requiere Android 8 o superior.","Requires Android 8 or later."),14,MUTED,false);return;}
         if(fps){
+            LinearLayout floating=card();
+            text(floating,tr("Contador flotante","Floating counter"),18,INK,true);
+            text(floating,tr("FPS estimados de la superficie elegida, actualizados aproximadamente cada segundo. Arrastra el contador para moverlo y pulsa × para cerrarlo. Se detiene al apagar la pantalla o después de 30 min.","Estimated FPS for the selected surface, updated about once a second. Drag to move; tap × to close. Stops on screen off or after 30 min."),14,MUTED,false);
+            button(floating,tr("Permitir ventana flotante","Allow overlay"),()->{
+                try{startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));}catch(Exception e){toast(tr("Abre el permiso de superposición en Ajustes","Open overlay permission in Settings"));}
+            });
+            button(floating,tr("Detener contador","Stop counter"),()->{FpsOverlay.stop(this);toast(tr("Deteniendo contador","Stopping counter"));});
             text(body,tr("Muestra de 15 s tras 5 s de preparación. Se abre la app elegida; úsala durante la prueba y vuelve a Pulse. No es una superposición flotante. Si Android oculta las superficies o no hay una superficie inequívoca, no se mostrará un FPS inventado.","15 s sample after 5 s preparation. The selected app opens; use it during the test and return to Pulse. Not a floating overlay. If Android hides surfaces or there is no unambiguous surface, no invented FPS is shown."),14,MUTED,false);
             String last=performancePrefs().getString("fps_last","");
             if(!last.isEmpty()){LinearLayout p=card();text(p,tr("Última muestra","Last sample"),16,INK,true);text(p,last,14,INK,false);}
@@ -1297,6 +1304,13 @@ public final class MainActivity extends Activity {
                     advancedTask(service->AdvancedClient.checked(service,"compile",pkg,"")+"\n"+tr("Comando completado; no confirma mejora ni existencia de perfil.","Command completed; does not prove a gain or profile availability."),()->performanceApps(tool));
                 }));
             }else if(fps){
+                button(p,tr("Activar contador flotante","Enable floating counter"),()->{
+                    if(advancedBusy||FpsOverlay.running()){toast(tr("Detén primero la operación o contador activo","Stop the active operation or counter first"));return;}
+                    if(!advancedOwner()||!AdvancedClient.granted()){toast(tr("Conecta y autoriza Shizuku primero","Connect and authorize Shizuku first"));return;}
+                    if(!Settings.canDrawOverlays(this)){toast(tr("Autoriza la ventana flotante y vuelve a intentarlo","Allow the overlay and try again"));return;}
+                    if(!FpsOverlay.start(this,pkg)){toast(tr("No se pudo activar el contador","Could not start counter"));return;}
+                    try{startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(android.content.ComponentName.unflattenFromString(component)));}catch(Exception e){FpsOverlay.stop(this);toast(tr("No se pudo abrir la app","Could not launch app"));}
+                });
                 button(p,tr("Medir FPS (15 s)","Measure FPS (15 s)"),()->confirmPerformance(name,tr("La medición abre esta app. Usa la misma escena antes y después de optimizar. Vuelve a Pulse después de unos 20 segundos.","The measurement opens this app. Use the same scene before and after optimization. Return to Pulse after about 20 seconds."),()->captureFps(pkg,name,component)));
             }else{
                 String saved=performancePrefs().getString("launch:"+pkg,"");
@@ -1407,6 +1421,7 @@ public final class MainActivity extends Activity {
         text(body,tr("No se modifica el kernel, la protección térmica ni los datos de otras apps. Algunos fabricantes limitan los comandos de ADB. El servicio de Pulse se inicia solo para cada operación.","No kernel, thermal protection or other apps' data changes. Some manufacturers restrict ADB commands. Pulse starts its service only for each operation."),13,MUTED,false);
     }
     private void advancedTask(AdvancedClient.Work work,Runnable refresh){
+        if(FpsOverlay.running()){toast(tr("Detén primero el contador flotante","Stop the floating FPS counter first"));return;}
         if(advancedBusy){toast(tr("Hay una operación en curso","An operation is running"));return;}
         if(!AdvancedClient.supported()||!advancedOwner()||!AdvancedClient.granted()){toast(tr("Conecta y autoriza Shizuku primero","Connect and authorize Shizuku first"));return;}
         advancedBusy=true;final int gen=generation;
