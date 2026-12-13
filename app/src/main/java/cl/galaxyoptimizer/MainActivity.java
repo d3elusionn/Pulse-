@@ -1138,7 +1138,6 @@ public final class MainActivity extends Activity {
         base("smart",tr("Optimización inteligente","Smart Optimize"),tr("Diagnóstico local según las lecturas actuales. No cambia ajustes automáticamente.","Local diagnosis based on current readings. No automatic settings changes."));
         ActivityManager.MemoryInfo mem=memory();StatFs disk=new StatFs(Environment.getDataDirectory().getPath());
         long free=disk.getAvailableBytes(),total=disk.getTotalBytes();boolean lowDisk=total>0&&free<total/10;
-        actionTile(lab,"cpu",tr("Prueba de CPU","CPU benchmark"),tr("Comparación de rendimiento local","Local performance comparison"),()->cpuBenchmarkScreen());
         LinearLayout p=card();text(p,tr("Memoria","Memory"),18,INK,true);
         text(p,bytes(mem.availMem)+tr(" disponibles"," available"),22,ACCENT,true);
         text(p,mem.lowMemory?tr("Android informa presión de memoria. Revisa las apps que no utilizas.","Android reports low memory. Review apps you are not using."):tr("Android no informa presión de memoria. No es necesario cerrar procesos por rutina.","Android does not report low memory. Routine process cleanup is unnecessary."),14,MUTED,false);
@@ -1389,6 +1388,7 @@ public final class MainActivity extends Activity {
         actionTile(smart,"preferences",tr("Aplicaciones protegidas","Protected apps"),tr("Excluir de las solicitudes de limpieza","Exclude from cleanup requests"),()->protectedAppsScreen());
         actionTile(smart,"system",tr("Centro de restauración","Restore center"),tr("Recupera ajustes previos","Recover previous settings"),()->restoreCenter());
         LinearLayout lab=card();text(lab,tr("Laboratorio","Device lab"),18,INK,true);actionTile(lab,"ram",tr("Monitor en vivo","Live monitor"),tr("RAM, batería y temperatura","RAM, battery and temperature"),()->liveMonitor());actionTile(lab,"display",tr("Diagnóstico","Diagnostics"),tr("Pruebas de hardware","Hardware tests"),()->diagnostics());actionTile(lab,"battery","Battery Lab",tr("Salud y sesiones de carga","Health and charging sessions"),()->specDetail("battery"));actionTile(lab,"battery",tr("Monitor de carga","Charging monitor"),tr("Corriente, voltaje y temperatura","Current, voltage and temperature"),()->chargingMonitor());
+        actionTile(lab,"cpu",tr("Prueba de CPU","CPU benchmark"),tr("Comparación de rendimiento local","Local performance comparison"),()->cpuBenchmarkScreen());
         LinearLayout p=card();text(p,tr("Memoria","Memory"),18,INK,true);
         primary(p,tr("Liberar RAM ahora","Free RAM now"),()->quickRam());actionTile(p,"ram",tr("Elegir aplicaciones","Choose apps"),tr("Selecciona qué procesos cerrar","Select which processes to close"),()->ram());
         p=card();text(p,tr("Almacenamiento","Storage"),18,INK,true);
