@@ -3,6 +3,22 @@
 All notable changes are documented here in reverse chronological order.
 Todos los cambios relevantes se documentan aquí, de la versión más reciente a la más antigua.
 
+## v1.0-rc.8 — 2026-12-13
+
+### English
+
+- Advanced: reversible disabling of a small allowlist of optional installed system preloads, per-app background restriction (Android 9+), selective ART speed-profile compilation (Android 8+), conservative logical resolution test (85% dimensions), cold launch timings and local operation report.
+- FPS Monitor: on-demand 15-second sampling of presentation timestamps for one unambiguous game surface after 5 seconds of preparation. Requires compatible SurfaceFlinger output. No overlay; incomplete samples are rejected. This estimates presented surface FPS, not game-engine FPS or screen refresh rate.
+- Original settings backed up before reversible changes; restore readback required before removing backups. ART compilation cannot be restored exactly. No guaranteed speed gain; physical tests pending.
+- Standard remains Android 6+ without Shizuku; Advanced remains Android 7+.
+
+### Español
+
+- Advanced: desactivación reversible de una lista reducida de preinstaladas opcionales, restricción de segundo plano por app (Android 9+), compilación ART speed-profile selectiva (Android 8+), prueba conservadora de resolución lógica (85% de dimensiones), medición de apertura en frío e historial local.
+- FPS Monitor: muestreo bajo demanda durante 15 segundos de fotogramas presentados por una superficie inequívoca tras 5 segundos de preparación. Requiere salida compatible de SurfaceFlinger. Sin superposición flotante; descarta muestras incompletas. Estima FPS de la superficie, no del motor ni Hz de pantalla.
+- Respaldo previo y verificación al restaurar cambios reversibles. La compilación ART no se puede restaurar exactamente. Sin garantía de aumento de velocidad; pruebas físicas pendientes.
+- Standard conserva Android 6+ sin Shizuku; Advanced conserva Android 7+.
+
 ## v1.0-rc.7 — 2026-12-13
 
 ### English
