@@ -18,10 +18,12 @@ final class AdvancedClient {
     }
     static boolean granted(){try{return available()&&Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;}catch(Exception e){return false;}}
     interface Work {String run(IAdvancedService service)throws Exception;}
-    static String session(Context context,Work work)throws Exception{
+    static String session(Context context,Work work)throws Exception{return sessionTagged(context,work,"pulse_advanced");}
+    static String fpsSession(Context context,Work work)throws Exception{return sessionTagged(context,work,"pulse_fps");}
+    private static String sessionTagged(Context context,Work work,String tag)throws Exception{
         if(!granted())throw new IllegalStateException("Shizuku v13+ authorization required");
         Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName(context,AdvancedService.class))
-            .daemon(false).processNameSuffix("pulse_advanced").tag("pulse_advanced").version(25);
+            .daemon(false).processNameSuffix(tag).tag(tag).version(26);
         CountDownLatch ready=new CountDownLatch(1);
         final IAdvancedService[] holder={null};
         ServiceConnection conn=new ServiceConnection(){
