@@ -61,6 +61,30 @@ public final class MainActivity extends Activity {
         if("rendimiento".equals(profile))return tr("Prioridad: animaciones más cortas y espacio de almacenamiento libre.","Priority: shorter animations and free storage.");
         return tr("Prioridad: mantener espacio libre y revisar aplicaciones que no uses.","Priority: keep free space and review unused apps.");
     }
+
+    private SortedSet<Float> displayRates(android.view.Display display,boolean sameResolution){
+        SortedSet<Float> rates=new TreeSet<>();
+        android.view.Display.Mode active=display.getMode();
+        for(android.view.Display.Mode mode:display.getSupportedModes()){
+            if(sameResolution&&(mode.getPhysicalWidth()!=active.getPhysicalWidth()||mode.getPhysicalHeight()!=active.getPhysicalHeight()))continue;
+            float rate=mode.getRefreshRate();
+            if(rate>0&&!Float.isInfinite(rate))rates.add(Math.round(rate*100f)/100f);
+        }
+        return rates;
+    }
+    private String formatRefresh(float rate){
+        if(rate<=0||Float.isNaN(rate)||Float.isInfinite(rate))return tr("No disponible","Unavailable");
+        java.text.NumberFormat format=java.text.NumberFormat.getNumberInstance(Locale.getDefault());
+        format.setMaximumFractionDigits(2);format.setMinimumFractionDigits(0);
+        return format.format(rate)+" Hz";
+    }
+    private String formatRefreshRates(SortedSet<Float> rates){
+        if(rates.isEmpty())return tr("No disponible","Unavailable");
+        StringBuilder out=new StringBuilder();
+        for(float rate:rates){if(out.length()>0)out.append(" · ");out.append(formatRefresh(rate));}
+        return out.toString();
+    }
+
     private String profileName(){return "custom".equals(profile)?tr("Personalizado","Custom"):"gaming".equals(profile)?tr("Juegos","Gaming"):"autonomia".equals(profile)?tr("Autonomía","Battery life"):"rendimiento".equals(profile)?tr("Rendimiento","Performance"):tr("Equilibrio","Balanced");}
 
 
@@ -201,7 +225,7 @@ public final class MainActivity extends Activity {
         actionTile(p,"maintenance",tr("Perfiles de optimización","Optimization profiles"),profileName(),()->profiles());
         actionTile(p,"system",tr("Guía de optimización","Optimization guide"),tr("Recomendaciones y ajustes","Recommendations and settings"),()->guide());
         actionTile(p,"system",tr("Acerca de Pulse","About Pulse"),tr("Privacidad y versión","Privacy and version"),()->aboutPulse());
-        text(body,"Pulse v1.0 RC 3",13,MUTED,true);
+        text(body,"Pulse v1.0 RC 4",13,MUTED,true);
         text(body,tr("Desarrollada con ChatGPT (GPT-6.2).","Developed with ChatGPT (GPT-6.2)."),12,MUTED,false);showFact("preferences");
     }
     private LinearLayout body;
@@ -382,6 +406,8 @@ public final class MainActivity extends Activity {
                         facts.add(tr("La proporción del modo activo de pantalla de ","The active display mode aspect ratio on ")+name+tr(" es aproximadamente "," is approximately ")+String.format(Locale.getDefault(),"%.2f:1",ratio)+tr(". Influye en cómo se distribuye el contenido.",". It affects how content is laid out."));
                     }
                     if(mode.getRefreshRate()>0)facts.add(name+tr(" informa "," reports ")+String.format(Locale.getDefault(),"%.1f Hz",mode.getRefreshRate())+tr(" en el modo activo de pantalla. No es lo mismo que los FPS de un juego."," in its active display mode. This is not the same as a game's FPS."));
+                    SortedSet<Float> rates=displayRates(getWindowManager().getDefaultDisplay(),false);
+                    if(rates.size()>1)facts.add(name+tr(" informa varios modos de actualización: "," reports multiple refresh rates: ")+formatRefreshRates(rates)+tr(". Android puede cambiar de frecuencia según el contenido y los ajustes.",". Android may change refresh rate depending on content and settings."));
                     break;
                 }
                 case "camera":{
@@ -594,7 +620,8 @@ public final class MainActivity extends Activity {
         summaryTile(r,"RAM",bytes(used)+" / "+bytes(m.totalMem),pct(used,m.totalMem)+tr("% en uso","% in use"),"ram",true);
         r=tileRow();summaryTile(r,tr("Almacenamiento","Storage"),bytes(dused)+" / "+bytes(disk.getTotalBytes()),bytes(disk.getAvailableBytes())+tr(" libres"," free"),"storage",false);
         summaryTile(r,tr("Batería","Battery"),level>=0&&scale>0?pct(level,scale)+"%":tr("No disponible","Unavailable"),temp==Integer.MIN_VALUE?tr("Temperatura no disponible","Temperature unavailable"):String.format(Locale.US,"%.1f °C",temp/10.0),"battery",true);
-        r=tileRow();summaryTile(r,tr("Pantalla","Display"),String.format(Locale.US,"%.1f Hz",mode.getRefreshRate()),mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight()+" px","display",false);
+        SortedSet<Float> rates=displayRates(getWindowManager().getDefaultDisplay(),false);
+        r=tileRow();summaryTile(r,tr("Pantalla","Display"),rates.isEmpty()?formatRefresh(mode.getRefreshRate()):tr("Hasta ","Up to ")+formatRefresh(rates.last()),mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight()+" px","display",false);
         summaryTile(r,tr("Sistema","System"),"Android "+Build.VERSION.RELEASE,Build.MANUFACTURER+" "+Build.MODEL,"system",true);
         LinearLayout cameras=card();actionTile(cameras,"camera",tr("Cámaras","Cameras"),tr("Frontal y traseras · especificaciones","Front and rear · specifications"),()->specDetail("camera"));
         button(body,tr("Actualizar información","Refresh information"),()->specs());showFact("specs");
@@ -848,8 +875,13 @@ public final class MainActivity extends Activity {
         android.view.Display d=getWindowManager().getDefaultDisplay();
         android.view.Display.Mode mode=d.getMode();
         detail(display,tr("Resolución del modo activo","Active mode resolution"),mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight()+" px");
-        detail(display,tr("Frecuencia de actualización","Refresh rate"),String.format(Locale.US,"%.1f Hz",mode.getRefreshRate()));
+        detail(display,tr("Frecuencia actual","Current refresh rate"),formatRefresh(d.getRefreshRate()));
+        SortedSet<Float> allRates=displayRates(d,false),activeRates=displayRates(d,true);
+        detail(display,tr("Frecuencias compatibles","Supported refresh rates"),formatRefreshRates(allRates));
+        detail(display,tr("Frecuencia máxima detectada","Maximum detected refresh rate"),allRates.isEmpty()?tr("No disponible","Unavailable"):formatRefresh(allRates.last()));
+        if(!allRates.equals(activeRates))detail(display,tr("Frecuencias a la resolución actual","Rates at current resolution"),formatRefreshRates(activeRates));
         detail(display,tr("Densidad lógica","Logical density"),getResources().getDisplayMetrics().densityDpi+" dpi");
+        text(display,tr("Modos informados por Android. Algunas frecuencias adaptativas del panel pueden no estar expuestas a las aplicaciones.","Modes reported by Android. Some adaptive panel refresh rates may not be exposed to apps."),13,MUTED,false);
                 break;
             }
             default: specs();return;
@@ -967,7 +999,7 @@ public final class MainActivity extends Activity {
         text(body,tr("Equilibrio restaura los valores guardados antes del primer cambio. El brillo personalizado desactiva el ajuste automático hasta restaurarlo.","Balanced restores settings saved before the first change. Custom brightness disables automatic brightness until restored."),13,MUTED,false);
     }
     private void aboutPulse(){
-        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse · v1.0 RC 3");
+        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse · v1.0 RC 4");
         LinearLayout p=card();text(p,tr("Diagnóstico y mantenimiento de Android","Android diagnostics and maintenance"),19,INK,true);
         text(p,tr("Antes Galaxy Optimizer. Compatible con Android 6 o superior, según las funciones que permita el dispositivo.","Formerly Galaxy Optimizer. Android 6 or later, subject to device capabilities."),14,MUTED,false);
         text(p,tr("Desarrollada con ChatGPT (GPT-6.2 by OpenAI).","Developed with ChatGPT (GPT-6.2 by OpenAI)."),13,MUTED,false);
