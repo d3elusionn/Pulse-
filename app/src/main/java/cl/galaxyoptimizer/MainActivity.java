@@ -230,7 +230,7 @@ public final class MainActivity extends Activity {
         if(AdvancedClient.supported())actionTile(p,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
         actionTile(p,"system",tr("Guía de optimización","Optimization guide"),tr("Recomendaciones y ajustes","Recommendations and settings"),()->guide());
         actionTile(p,"system",tr("Acerca de Pulse","About Pulse"),tr("Privacidad y versión","Privacy and version"),()->aboutPulse());
-        text(body,"Pulse "+editionName()+" · v1.0 RC 7",13,MUTED,true);
+        text(body,"Pulse "+editionName()+" · v1.0 RC 8",13,MUTED,true);
         text(body,tr("Desarrollada con ChatGPT (GPT-6.2).","Developed with ChatGPT (GPT-6.2)."),12,MUTED,false);showFact("preferences");
     }
     private LinearLayout body;
@@ -263,6 +263,13 @@ public final class MainActivity extends Activity {
             case "protected":return ()->protectedAppsScreen();
             case "restore":return ()->restoreCenter();
             case "advanced":return ()->advancedScreen();
+            case "debloat":return ()->debloatScreen();
+            case "resolution":return ()->resolutionScreen();
+            case "optReport":return ()->optimizationReport();
+            case "perf_background":return ()->performanceApps("background");
+            case "perf_art":return ()->performanceApps("art");
+            case "perf_fps":return ()->performanceApps("fps");
+            case "perf_launch":return ()->performanceApps("launch");
             case "animations":return ()->animationScreen();
             case "advancedApps":return ()->advancedApps(false);
             case "advancedGames":return ()->advancedApps(true);
@@ -1098,7 +1105,7 @@ public final class MainActivity extends Activity {
     }
     private String editionName(){return AdvancedClient.supported()?"Advanced":"Standard";}
     private void aboutPulse(){
-        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse "+editionName()+" · v1.0 RC 7");
+        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse "+editionName()+" · v1.0 RC 8");
         LinearLayout p=card();text(p,tr("Diagnóstico y mantenimiento de Android","Android diagnostics and maintenance"),19,INK,true);
         text(p,AdvancedClient.supported()?tr("Antes Galaxy Optimizer. Advanced: Android 7 o superior; Shizuku opcional.","Formerly Galaxy Optimizer. Advanced: Android 7 or later; optional Shizuku."):tr("Antes Galaxy Optimizer. Standard: Android 6 o superior; sin Shizuku.","Formerly Galaxy Optimizer. Standard: Android 6 or later; no Shizuku."),14,MUTED,false);
         text(p,tr("Desarrollada con ChatGPT (GPT-6.2 by OpenAI).","Developed with ChatGPT (GPT-6.2 by OpenAI)."),13,MUTED,false);
@@ -1221,6 +1228,158 @@ public final class MainActivity extends Activity {
         if(!AdvancedClient.available())return tr("Shizuku v13+ no conectado","Shizuku v13+ not connected");
         return AdvancedClient.granted()?tr("Conectado y autorizado","Connected and authorized"):tr("Conectado · falta autorización","Connected · authorization required");
     }
+
+    private static final String[] OPTIONAL_PRELOADS={"com.samsung.android.app.tips","com.samsung.android.voc","com.samsung.android.samsungmembers","com.facebook.katana","com.netflix.mediaclient","com.microsoft.office.officehubrow","com.microsoft.skydrive","com.spotify.music"};
+    private android.content.SharedPreferences performancePrefs(){return getSharedPreferences("performance_reports",MODE_PRIVATE);}
+    private void saveOriginal(String key,String old)throws Exception{
+        android.content.SharedPreferences prefs=advancedPrefs();
+        if(!prefs.contains(key)&&!prefs.edit().putString(key,old).commit())throw new IllegalStateException("Backup not saved");
+    }
+    private String verifiedResult(String expected,String actual){
+        return tr("Valor leído: ","Readback: ")+actual+"\n"+(expected.equals(actual)?tr("Cambio verificado","Change verified"):tr("Cambio no verificado; respaldo conservado","Change not verified; backup retained"));
+    }
+    private void confirmPerformance(String title,String explanation,Runnable action){
+        new AlertDialog.Builder(this).setTitle(title).setMessage(explanation).setNegativeButton(tr("Cancelar","Cancel"),null).setPositiveButton(tr("Continuar","Continue"),(d,w)->action.run()).show();
+    }
+    private void debloatScreen(){
+        base("debloat",tr("Debloater reversible","Reversible debloater"),tr("Solo una lista conservadora de apps preinstaladas opcionales. No desinstala paquetes ni borra datos.","Only a conservative list of optional preinstalled apps. Does not uninstall packages or erase data."));
+        PackageManager pm=getPackageManager();int count=0;
+        for(String pkg:OPTIONAL_PRELOADS){
+            try{
+                ApplicationInfo a=pm.getApplicationInfo(pkg,PackageManager.MATCH_DISABLED_COMPONENTS);
+                if((a.flags&ApplicationInfo.FLAG_SYSTEM)==0||OptimizerWidget.isProtected(this,pkg))continue;
+                count++;
+                LinearLayout p=card();String name=a.loadLabel(pm).toString();text(p,name,18,INK,true);text(p,pkg,12,MUTED,false);
+                button(p,tr("Consultar estado","Check state"),()->advancedTask(service->AdvancedClient.checked(service,"preloadRead",pkg,""),()->debloatScreen()));
+                button(p,tr("Desactivar","Disable"),()->confirmPerformance(name,tr("La app y sus funciones dejarán de estar disponibles. No se elimina información. Restaura desde el centro avanzado. No desactives apps que utilices.","The app and its features will become unavailable. No data is erased. Restore via Advanced restore. Do not disable apps you use."),()->advancedTask(service->{
+                    if(OptimizerWidget.isProtected(this,pkg))throw new SecurityException("Protected app");
+                    String old=AdvancedClient.checked(service,"preloadRead",pkg,"");
+                    if(!Arrays.asList("0","1").contains(old))throw new IllegalStateException("Not enabled or unsupported original state: "+old);
+                    saveOriginal("preload:"+pkg,old);
+                    return verifiedResult("3",AdvancedClient.checked(service,"preloadWrite",pkg,"3"));
+                },()->debloatScreen())));
+            }catch(PackageManager.NameNotFoundException ignored){}
+        }
+        if(count==0)text(body,tr("No se detectaron preinstaladas opcionales compatibles y visibles.","No compatible visible optional preloads detected."),14,MUTED,false);
+        button(body,tr("Restaurar ajustes","Restore settings"),()->advancedRestoreScreen());
+    }
+    private void performanceApps(String tool){
+        boolean bg=tool.equals("background"),art=tool.equals("art"),fps=tool.equals("fps");
+        base("perf_"+tool,bg?"Background Control":art?"ART Optimizer":fps?"FPS Monitor":tr("Prueba de apertura","Launch test"),
+            bg?tr("Restricción explícita por aplicación. Puede retrasar notificaciones.","Explicit per-app restriction. May delay notifications."):art?tr("Compilación speed-profile según los perfiles disponibles. No garantiza acelerar la app.","Speed-profile compilation using available profiles. No guaranteed speed gain."):fps?tr("Muestreo de fotogramas presentados por una superficie del juego; no frecuencia de pantalla.","Sampling frames presented by a game surface; not display refresh rate."):tr("Apertura en frío: se detiene y abre la app seleccionada.","Cold launch: force-stop and launch selected app."));
+        if(bg&&Build.VERSION.SDK_INT<28){text(body,tr("Requiere Android 9 o superior.","Requires Android 9 or later."),14,MUTED,false);return;}
+        if(art&&Build.VERSION.SDK_INT<26){text(body,tr("Requiere Android 8 o superior.","Requires Android 8 or later."),14,MUTED,false);return;}
+        if(fps){
+            text(body,tr("Muestra de 15 s tras 5 s de preparación. Se abre la app elegida; úsala durante la prueba y vuelve a Pulse. No es una superposición flotante. Si Android oculta las superficies o no hay una superficie inequívoca, no se mostrará un FPS inventado.","15 s sample after 5 s preparation. The selected app opens; use it during the test and return to Pulse. Not a floating overlay. If Android hides surfaces or there is no unambiguous surface, no invented FPS is shown."),14,MUTED,false);
+            String last=performancePrefs().getString("fps_last","");
+            if(!last.isEmpty()){LinearLayout p=card();text(p,tr("Última muestra","Last sample"),16,INK,true);text(p,last,14,INK,false);}
+        }
+        if(art)text(body,tr("Puede tardar y consumir batería/espacio. No se fuerza recompilación ni se borran perfiles; no existe restauración exacta del estado de compilación. Evita hacerlo con el teléfono caliente.","May take time, battery and storage. No forced recompilation or profile deletion; exact compilation state cannot be restored. Avoid when hot."),14,MUTED,false);
+        PackageManager pm=getPackageManager();int count=0;
+        for(ApplicationInfo a:userApps()){
+            if(!safeStopTarget(a))continue;
+            final String pkg=a.packageName,name=a.loadLabel(pm).toString();
+            Intent launch=pm.getLaunchIntentForPackage(pkg);
+            if((fps||!bg&&!art)&&(launch==null||launch.getComponent()==null))continue;
+            final String component=launch==null||launch.getComponent()==null?"":launch.getComponent().flattenToShortString();
+            count++;
+            LinearLayout p=card();text(p,name,17,INK,true);text(p,pkg,12,MUTED,false);
+            if(bg){
+                button(p,tr("Consultar restricción","Check restriction"),()->advancedTask(service->AdvancedClient.checked(service,"backgroundRead",pkg,""),()->performanceApps(tool)));
+                button(p,tr("Restringir en segundo plano","Restrict background"),()->confirmPerformance(name,tr("Puede retrasar notificaciones y tareas. No se aplica a todas las apps. Guarda el modo original antes del cambio.","May delay notifications and tasks. Not applied to all apps. Saves original mode before changing."),()->advancedTask(service->{
+                    if(!safeStopTarget(a))throw new SecurityException("Protected app");
+                    String old=AdvancedClient.checked(service,"backgroundRead",pkg,"");saveOriginal("background:"+pkg,old);
+                    return verifiedResult("ignore",AdvancedClient.checked(service,"backgroundWrite",pkg,"ignore"));
+                },()->performanceApps(tool))));
+            }else if(art){
+                button(p,tr("Compilar con perfil","Compile with profile"),()->confirmPerformance(name,tr("Optimización ART selectiva, sin garantía de mejora. Puede tardar hasta 90 s; no es un ajuste reversible exacto.","Selective ART optimization, no guaranteed gain. May take up to 90 s; not an exactly reversible setting."),()->{
+                    if(thermalStatus()>=2||benchmarkTemperature()>=42){toast(tr("Dispositivo caliente","Device is warm"));return;}
+                    advancedTask(service->AdvancedClient.checked(service,"compile",pkg,"")+"\n"+tr("Comando completado; no confirma mejora ni existencia de perfil.","Command completed; does not prove a gain or profile availability."),()->performanceApps(tool));
+                }));
+            }else if(fps){
+                button(p,tr("Medir FPS (15 s)","Measure FPS (15 s)"),()->confirmPerformance(name,tr("La medición abre esta app. Usa la misma escena antes y después de optimizar. Vuelve a Pulse después de unos 20 segundos.","The measurement opens this app. Use the same scene before and after optimization. Return to Pulse after about 20 seconds."),()->captureFps(pkg,name,component)));
+            }else{
+                String saved=performancePrefs().getString("launch:"+pkg,"");
+                if(!saved.isEmpty())text(p,tr("Mediciones anteriores: ","Previous measurements: ")+saved+" ms",13,MUTED,false);
+                button(p,tr("Medir apertura en frío","Measure cold launch"),()->confirmPerformance(name,tr("Se detendrá y abrirá esta app. Termina tareas pendientes. Mide la actividad inicial de Android, no cuándo termina de cargar todo su contenido.","This app will be stopped and opened. Finish pending work. Measures Android initial activity, not full content loading."),()->advancedTask(service->{
+                    if(!safeStopTarget(a))throw new SecurityException("Protected app");
+                    String out=AdvancedClient.checked(service,"launch",pkg,component);
+                    java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?m)^TotalTime:\\s*(\\d+)\\s*$").matcher(out);
+                    if(!out.contains("Status: ok")||!m.find())return tr("Medición no disponible: ","Measurement unavailable: ")+out;
+                    String ms=m.group(1),old=performancePrefs().getString("launch:"+pkg,"");
+                    String history=old.isEmpty()?ms:old+" → "+ms;
+                    String[] parts=history.split(" → ");if(parts.length>3)history=parts[parts.length-3]+" → "+parts[parts.length-2]+" → "+parts[parts.length-1];
+                    performancePrefs().edit().putString("launch:"+pkg,history).commit();
+                    return name+"\n"+tr("TotalTime: ","TotalTime: ")+ms+" ms\n"+history+" ms";
+                },()->performanceApps(tool))));
+            }
+        }
+        if(count==0)text(body,tr("No hay apps elegibles visibles.","No visible eligible apps."),14,MUTED,false);
+        if(bg)button(body,tr("Restaurar restricciones","Restore restrictions"),()->advancedRestoreScreen());
+    }
+    private void captureFps(String pkg,String name,String component){
+        advancedTask(service->{
+            String result;
+            try{
+                Intent launch=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(android.content.ComponentName.unflattenFromString(component)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                runOnUiThread(()->{try{startActivity(launch);}catch(Exception ignored){}});
+                Thread.sleep(5000);
+                String layers=AdvancedClient.checked(service,"layers",pkg,"");
+                ArrayList<String> candidates=new ArrayList<>(),surfaces=new ArrayList<>();
+                for(String layer:layers.split("\\r?\\n"))if(!layer.isEmpty()){candidates.add(layer);if(layer.contains("SurfaceView"))surfaces.add(layer);}
+                // Prefer exactly one game SurfaceView; do not combine different surfaces.
+                List<String> options=surfaces.isEmpty()?candidates:surfaces;
+                if(options.size()!=1)throw new IllegalStateException("No unique measurable surface ("+options.size()+")");
+                String layer=options.get(0);
+                java.util.TreeSet<Long> seen=new java.util.TreeSet<>();
+                long start=System.nanoTime(),end=start+15000000000L,previous=0;boolean gap=false;
+                while(System.nanoTime()<end){
+                    String output=AdvancedClient.checked(service,"frames",pkg,layer);
+                    java.util.TreeSet<Long> sample=new java.util.TreeSet<>();
+                    for(String line:output.split("\\r?\\n"))try{long t=Long.parseLong(line.trim());if(t>0&&t<Long.MAX_VALUE)sample.add(t);}catch(NumberFormatException ignored){}
+                    if(!sample.isEmpty()){
+                        if(previous>0&&sample.first()>previous)gap=true;
+                        previous=sample.last();
+                        for(long t:sample)if(t>=start&&t<=end)seen.add(t);
+                    }
+                    if(System.nanoTime()<end)Thread.sleep(750);
+                }
+                String finalFrames=AdvancedClient.checked(service,"frames",pkg,layer);
+                java.util.TreeSet<Long> tail=new java.util.TreeSet<>();
+                for(String line:finalFrames.split("\\r?\\n"))try{long t=Long.parseLong(line.trim());if(t>0&&t<Long.MAX_VALUE)tail.add(t);}catch(NumberFormatException ignored){}
+                if(!tail.isEmpty()){if(previous>0&&tail.first()>previous)gap=true;for(long t:tail)if(t>=start&&t<=end)seen.add(t);}
+                if(gap||seen.size()<2)throw new IllegalStateException("Incomplete or unavailable presentation timestamps");
+                double fps=seen.size()/15.0;
+                long maxInterval=0,last=0;for(long t:seen){if(last>0)maxInterval=Math.max(maxInterval,t-last);last=t;}
+                result=name+"\n"+String.format(Locale.getDefault(),"%.1f FPS · %d frames / 15 s",fps,seen.size())+"\n"+tr("Mayor intervalo entre fotogramas: ","Largest frame interval: ")+String.format(Locale.getDefault(),"%.1f ms",maxInterval/1000000.0)+"\n"+tr("Estimación de una superficie presentada; no FPS internos del motor.","Estimate of one presented surface; not internal engine FPS.");
+            }catch(Exception e){result=name+"\n"+tr("FPS no disponibles: ","FPS unavailable: ")+e.getMessage();}
+            performancePrefs().edit().putString("fps_last",result).commit();return result;
+        },()->performanceApps("fps"));
+    }
+    private void resolutionScreen(){
+        base("resolution","Resolution Control",tr("Resolución lógica del sistema, no resolución física. Puede afectar la interfaz. No modifica densidad.","Logical system resolution, not physical resolution. May affect UI. Does not change density."));
+        text(body,tr("Prueba conservadora al 85% de la resolución actual (aprox. 28% menos píxeles). Algunas apps no reducen su resolución interna. Puede requerir volver a abrirlas. Restaura desde Pulse si la interfaz cambia.","Conservative test at 85% of current dimensions (about 28% fewer pixels). Some apps do not lower internal resolution. Reopening may be needed. Restore in Pulse if the UI changes."),14,MUTED,false);
+        button(body,tr("Consultar resolución","Check resolution"),()->advancedTask(service->AdvancedClient.checked(service,"sizeRead","",""),()->resolutionScreen()));
+        button(body,tr("Probar resolución reducida","Try reduced resolution"),()->confirmPerformance("85%",tr("Se guarda la resolución original antes de aplicar. No se baja de 480 px en ningún eje. Si tienes una resolución personalizada, restaura primero. La mejora de FPS no está garantizada.","Original resolution is saved first. Neither dimension goes below 480 px. Restore first if you have a custom resolution. Higher FPS is not guaranteed."),()->advancedTask(service->{
+            String[] state=AdvancedClient.checked(service,"sizeRead","","").split(";");
+            if(state.length!=2||!state[1].equals("reset"))throw new IllegalStateException("Restore existing override first");
+            String[] dims=state[0].split("x");int w=Integer.parseInt(dims[0]),h=Integer.parseInt(dims[1]);
+            int nw=(int)Math.round(w*.85/2)*2,nh=(int)Math.round(h*.85/2)*2;
+            if(nw<480||nh<480)throw new IllegalStateException("Display too small");
+            saveOriginal("size:display","reset");
+            String target=nw+"x"+nh;
+            String out=AdvancedClient.checked(service,"sizeWrite","",target);
+            return verifiedResult(target,out.split(";")[1]);
+        },()->resolutionScreen())));
+        button(body,tr("Restaurar resolución","Restore resolution"),()->advancedRestoreScreen());
+    }
+    private void optimizationReport(){
+        base("optReport","Optimization Report",tr("Últimas operaciones y respaldos guardados. No equivale a una puntuación de rendimiento.","Last operations and saved backups. Not a performance score."));
+        String last=performancePrefs().getString("operations","");
+        text(body,last.isEmpty()?tr("Aún no hay resultados registrados.","No results recorded yet."):last,14,INK,false);
+        button(body,tr("Restauración avanzada","Advanced restore"),()->advancedRestoreScreen());
+    }
+
     private void advancedScreen(){
         if(!AdvancedClient.supported()){maintenance();return;}
         base("advanced",tr("Modo avanzado","Advanced mode"),tr("Cambios explícitos, verificables y reversibles cuando sea posible.","Explicit, verifiable changes, reversible where possible."));
@@ -1236,6 +1395,13 @@ public final class MainActivity extends Activity {
         actionTile(p,"display",tr("Animaciones del sistema","System animations"),tr("Transiciones más rápidas; no aumenta la potencia de CPU","Faster transitions; does not increase CPU power"),()->animationScreen());
         actionTile(p,"ram",tr("Detener aplicaciones","Force-stop apps"),tr("Detén una app de usuario seleccionada","Stop a selected user app"),()->advancedApps(false));
         actionTile(p,"preferences",tr("Game Mode nativo","Native Game Mode"),tr("Selecciona un juego compatible","Select a supported game"),()->advancedApps(true));
+        actionTile(p,"preferences","Debloater",tr("Desactivar preinstaladas opcionales","Disable optional preloads"),()->debloatScreen());
+        actionTile(p,"ram","Background Control",tr("Restringir apps seleccionadas","Restrict selected apps"),()->performanceApps("background"));
+        actionTile(p,"cpu","ART Optimizer",tr("Compilación selectiva","Selective compilation"),()->performanceApps("art"));
+        actionTile(p,"display","Resolution Control",tr("Resolución lógica reversible","Reversible logical resolution"),()->resolutionScreen());
+        actionTile(p,"display","FPS Monitor",tr("Medición de fotogramas de una superficie","Surface frame measurement"),()->performanceApps("fps"));
+        actionTile(p,"cpu",tr("Prueba de apertura","Launch test"),tr("Tiempo de apertura en frío","Cold launch time"),()->performanceApps("launch"));
+        actionTile(p,"system","Optimization Report",tr("Resultados reales de operaciones","Actual operation results"),()->optimizationReport());
         actionTile(p,"system",tr("Restauración avanzada","Advanced restore"),advancedPrefs().getAll().size()+tr(" valores originales guardados"," saved original values"),()->advancedRestoreScreen());
         p=card();actionTile(p,"cpu",tr("Prueba de CPU","CPU benchmark"),tr("Medición local de SHA-256 antes y después","Local SHA-256 before and after"),()->cpuBenchmarkScreen());
         text(body,tr("No se modifica el kernel, la protección térmica ni los datos de otras apps. Algunos fabricantes limitan los comandos de ADB. El servicio de Pulse se inicia solo para cada operación.","No kernel, thermal protection or other apps' data changes. Some manufacturers restrict ADB commands. Pulse starts its service only for each operation."),13,MUTED,false);
@@ -1247,6 +1413,9 @@ public final class MainActivity extends Activity {
         final TextView message=text(body,tr("Ejecutando y comprobando…","Running and checking…"),15,ACCENT,true);
         new Thread(()->{String result;try{result=AdvancedClient.session(getApplicationContext(),work);}catch(Exception e){result=tr("No completado: ","Not completed: ")+e.getMessage();}
             final String outcome=result;
+            String history=performancePrefs().getString("operations","");
+            history=java.text.DateFormat.getDateTimeInstance().format(new java.util.Date())+"\n"+outcome+"\n\n"+history;
+            performancePrefs().edit().putString("operations",history.substring(0,Math.min(history.length(),12000))).commit();
             runOnUiThread(()->{advancedBusy=false;if(isFinishing()||isDestroyed())return;if(gen!=generation){toast(tr("Operación terminada. Revisa el estado y las copias guardadas.","Operation ended. Check status and saved backups."));return;}message.setText(outcome);button(body,tr("Actualizar estado","Refresh status"),refresh);});
         }).start();
     }
@@ -1325,12 +1494,13 @@ public final class MainActivity extends Activity {
         if(values.isEmpty())text(body,tr("No hay copias avanzadas guardadas.","No advanced backups saved."),14,MUTED,false);
         for(Map.Entry<String,?> entry:values.entrySet()){
             final String key=entry.getKey(),value=String.valueOf(entry.getValue());
-            if(!key.startsWith("anim:")&&!key.startsWith("game:"))continue;
-            LinearLayout p=card();text(p,key.substring(5),16,INK,true);text(p,tr("Original: ","Original: ")+value,14,MUTED,false);
+            if(!key.startsWith("anim:")&&!key.startsWith("game:")&&!key.startsWith("preload:")&&!key.startsWith("background:")&&!key.startsWith("size:"))continue;
+            LinearLayout p=card();text(p,key,16,INK,true);text(p,tr("Original: ","Original: ")+value,14,MUTED,false);
             button(p,tr("Restaurar","Restore"),()->new AlertDialog.Builder(this).setTitle(tr("Restaurar ajuste","Restore setting")).setMessage(tr("Esto puede sobrescribir cambios manuales posteriores.","This may overwrite later manual changes.")).setNegativeButton(tr("Cancelar","Cancel"),null).setPositiveButton(tr("Restaurar","Restore"),(d,w)->advancedTask(service->{
-                boolean animation=key.startsWith("anim:");
-                String after=AdvancedClient.checked(service,animation?"writeAnimation":"gameWrite",key.substring(5),value);
-                boolean ok=animation?sameAnimation(value,after):value.equals(parseGameMode(after));
+                String kind=key.substring(0,key.indexOf(':')),target=key.substring(key.indexOf(':')+1);
+                String action=kind.equals("anim")?"writeAnimation":kind.equals("game")?"gameWrite":kind.equals("preload")?"preloadWrite":kind.equals("background")?"backgroundWrite":"sizeWrite";
+                String after=AdvancedClient.checked(service,action,target,value);
+                boolean ok=kind.equals("anim")?sameAnimation(value,after):kind.equals("game")?value.equals(parseGameMode(after)):kind.equals("size")?after.endsWith(";"+value):value.equals(after);
                 if(ok&&!advancedPrefs().edit().remove(key).commit())throw new IllegalStateException("Restored but backup not cleared");
                 return after+"\n"+(ok?tr("Restauración verificada","Restore verified"):tr("No verificado; copia conservada","Not verified; backup retained"));
             },()->advancedRestoreScreen())).show());
