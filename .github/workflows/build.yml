@@ -30,17 +30,17 @@ jobs:
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
       - name: Prepare downloadable APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Pulse-v1.0-rc.4.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs --min-sdk-version 23 Pulse-v1.0-rc.4.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Pulse-v1.0-rc.4.apk > apk-info.txt
+          cp app/build/outputs/apk/debug/app-debug.apk Pulse-v1.0-rc.5.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs --min-sdk-version 23 Pulse-v1.0-rc.5.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Pulse-v1.0-rc.5.apk > apk-info.txt
           grep -Fx "sdkVersion:'23'" apk-info.txt
-          sha256sum Pulse-v1.0-rc.4.apk > Pulse-v1.0-rc.4.apk.sha256
+          sha256sum Pulse-v1.0-rc.5.apk > Pulse-v1.0-rc.5.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: Pulse-APK
           path: |
-            Pulse-v1.0-rc.4.apk
-            Pulse-v1.0-rc.4.apk.sha256
+            Pulse-v1.0-rc.5.apk
+            Pulse-v1.0-rc.5.apk.sha256
           if-no-files-found: error
   publish-beta:
     needs: build
@@ -53,20 +53,20 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Pulse-APK
-      - name: Publish v1.0 RC 4 without overwriting existing releases
+      - name: Publish v1.0 RC 5 without overwriting existing releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BUILD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if gh release view v1.0-rc.4 --repo "$GH_REPO" >/dev/null 2>&1; then
-            echo "v1.0 RC 4 already exists. Leaving it unchanged."
+          if gh release view v1.0-rc.5 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "v1.0 RC 5 already exists. Leaving it unchanged."
             exit 0
           fi
-          awk -v tag="v1.0-rc.4" '$1=="##" {active=($2==tag)} active {print}' CHANGELOG.md > release-notes.md
+          awk -v tag="v1.0-rc.5" '$1=="##" {active=($2==tag)} active {print}' CHANGELOG.md > release-notes.md
           printf '\n## Notes / Notas\n\nDebug-signed test build; physical-device testing is pending. A different signing key may require uninstalling the previous beta. / Versión de prueba con firma de desarrollo; pendiente de pruebas físicas. Si cambia la firma, puede ser necesario desinstalar la beta anterior.\n\nFull history / Historial completo: https://github.com/%s/blob/main/CHANGELOG.md\n' "$GH_REPO" >> release-notes.md
-          gh release create v1.0-rc.4 "Pulse-v1.0-rc.4.apk" "Pulse-v1.0-rc.4.apk.sha256" \
+          gh release create v1.0-rc.5 "Pulse-v1.0-rc.5.apk" "Pulse-v1.0-rc.5.apk.sha256" \
             --repo "$GH_REPO" --target "$BUILD_SHA" --prerelease \
-            --title "Pulse v1.0 RC 4" \
+            --title "Pulse v1.0 RC 5" \
             --notes-file release-notes.md
