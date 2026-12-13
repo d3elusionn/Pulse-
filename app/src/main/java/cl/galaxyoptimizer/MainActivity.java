@@ -16,6 +16,9 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraMetadata;
+import android.hardware.camera2.params.StreamConfigurationMap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -225,7 +228,7 @@ public final class MainActivity extends Activity {
         actionTile(p,"maintenance",tr("Perfiles de optimización","Optimization profiles"),profileName(),()->profiles());
         actionTile(p,"system",tr("Guía de optimización","Optimization guide"),tr("Recomendaciones y ajustes","Recommendations and settings"),()->guide());
         actionTile(p,"system",tr("Acerca de Pulse","About Pulse"),tr("Privacidad y versión","Privacy and version"),()->aboutPulse());
-        text(body,"Pulse v1.0 RC 4",13,MUTED,true);
+        text(body,"Pulse v1.0 RC 5",13,MUTED,true);
         text(body,tr("Desarrollada con ChatGPT (GPT-6.2).","Developed with ChatGPT (GPT-6.2)."),12,MUTED,false);showFact("preferences");
     }
     private LinearLayout body;
@@ -759,6 +762,74 @@ public final class MainActivity extends Activity {
         if(facing==android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK)return tr("Trasera","Rear");
         return tr("Externa u otra","External or other");
     }
+
+    private boolean cameraHas(int[] values,int wanted){if(values!=null)for(int value:values)if(value==wanted)return true;return false;}
+    private String cameraSupport(int[] values,int wanted){return values==null?null:cameraHas(values,wanted)?tr("Sí","Yes"):tr("No reportado","Not reported");}
+    private String cameraFps(android.util.Range<Integer>[] ranges){
+        if(ranges==null||ranges.length==0)return null;
+        TreeSet<String> labels=new TreeSet<>();
+        for(android.util.Range<Integer> r:ranges)if(r!=null)labels.add(r.getLower().equals(r.getUpper())?r.getUpper()+" FPS":r.getLower()+"–"+r.getUpper()+" FPS");
+        return android.text.TextUtils.join(" · ",labels);
+    }
+    private String cameraExposure(long ns){
+        double seconds=ns/1000000000.0;
+        return seconds>=1?String.format(Locale.getDefault(),"%.2f s",seconds):seconds>0?String.format(Locale.getDefault(),"1/%.0f s",1/seconds):"—";
+    }
+    private android.util.Size cameraHighJpeg(StreamConfigurationMap map){
+        if(map==null)return null;
+        try{return maxImage(map.getHighResolutionOutputSizes(android.graphics.ImageFormat.JPEG));}catch(Exception e){return null;}
+    }
+    private android.util.Size cameraLarger(android.util.Size a,android.util.Size b){
+        return a==null?b:b==null?a:(long)a.getWidth()*a.getHeight()>=(long)b.getWidth()*b.getHeight()?a:b;
+    }
+    private String cameraVideoModes(StreamConfigurationMap map){
+        if(map==null)return null;
+        try{
+            android.util.Size[] sizes=map.getOutputSizes(android.media.MediaRecorder.class);
+            if(sizes==null)return null;
+            ArrayList<android.util.Size> sorted=new ArrayList<>(Arrays.asList(sizes));
+            Collections.sort(sorted,(a,b)->Long.compare((long)b.getWidth()*b.getHeight(),(long)a.getWidth()*a.getHeight()));
+            ArrayList<String> out=new ArrayList<>();
+            for(android.util.Size z:sorted){
+                if(z==null)continue;
+                String label=resolution(z,false);
+                try{long duration=map.getOutputMinFrameDuration(android.media.MediaRecorder.class,z);if(duration>0)label+=" · "+String.format(Locale.getDefault(),"~%.0f FPS",1000000000.0/duration);}catch(Exception ignored){}
+                if(!out.contains(label))out.add(label);
+                if(out.size()>=8)break;
+            }
+            return out.isEmpty()?null:android.text.TextUtils.join("\n",out);
+        }catch(Exception e){return null;}
+    }
+    private String cameraSlowMotion(StreamConfigurationMap map){
+        if(map==null)return null;
+        try{ArrayList<String> out=new ArrayList<>();for(android.util.Size z:map.getHighSpeedVideoSizes()){String fps=cameraFps(map.getHighSpeedVideoFpsRangesFor(z));if(fps!=null)out.add(resolution(z,false)+" · "+fps);}return out.isEmpty()?null:android.text.TextUtils.join("\n",out);}catch(Exception e){return null;}
+    }
+    private String[] cameraExtra(CameraCharacteristics c,StreamConfigurationMap map){
+        String[] extra=new String[13];
+        try{
+            android.util.Size high=cameraHighJpeg(map);
+            if(Build.VERSION.SDK_INT>=31){
+                android.util.Size sensor=c.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE_MAXIMUM_RESOLUTION);
+                extra[0]=resolution(sensor,true);
+                StreamConfigurationMap maximum=c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP_MAXIMUM_RESOLUTION);
+                if(maximum!=null){high=cameraLarger(high,maxImage(maximum.getOutputSizes(android.graphics.ImageFormat.JPEG)));high=cameraLarger(high,cameraHighJpeg(maximum));}
+            }
+            extra[1]=resolution(high,true);
+        }catch(Exception ignored){}
+        android.util.SizeF physical=c.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE);
+        if(physical!=null)extra[2]=String.format(Locale.getDefault(),"%.2f × %.2f mm",physical.getWidth(),physical.getHeight());
+        extra[3]=cameraSupport(c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION),CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON);
+        extra[4]=cameraSupport(c.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES),CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON);
+        android.util.Range<Integer> iso=c.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE);if(iso!=null)extra[5]=iso.getLower()+"–"+iso.getUpper()+" ISO";
+        android.util.Range<Long> exposure=c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE);if(exposure!=null)extra[6]=cameraExposure(exposure.getLower())+" – "+cameraExposure(exposure.getUpper());
+        Float zoom=c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);if(zoom!=null&&zoom>0)extra[7]=String.format(Locale.getDefault(),"%.1f×",zoom);
+        if(Build.VERSION.SDK_INT>=30){android.util.Range<Float> ratios=c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);if(ratios!=null)extra[8]=String.format(Locale.getDefault(),"%.1f× – %.1f×",ratios.getLower(),ratios.getUpper());}
+        extra[9]=cameraSupport(c.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES),CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_RAW);
+        extra[10]=cameraFps(c.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES));
+        extra[11]=cameraVideoModes(map);extra[12]=cameraSlowMotion(map);
+        return extra;
+    }
+
     private void cameraDetails(){
         detectedCameraFacts.clear();
         final LinearLayout panel=card();text(panel,tr("Cámaras detectadas","Detected cameras"),20,INK,true);
@@ -787,7 +858,10 @@ public final class MainActivity extends Activity {
                             String focus=modes==null?null:af?tr("Enfoque automático disponible","Autofocus available"):minFocus!=null&&minFocus==0f?tr("Enfoque fijo","Fixed focus"):tr("No se reporta enfoque automático","Autofocus not reported");
                             String kind=publicIds.contains(id)?tr("ID visible","Visible ID"):tr("ID físico asociado","Associated physical ID");
                             if(Build.VERSION.SDK_INT>=28&&!c.getPhysicalCameraIds().isEmpty())kind=tr("Cámara lógica (puede agrupar lentes)","Logical camera (may group lenses)");
-                            rows.add(new String[]{cameraFacing(facing),id,kind,resolution(pixels,true),resolution(jpeg,true),cameraNumbers(c.get(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES),""),cameraNumbers(c.get(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)," mm"),flash==null?null:flash?tr("Sí","Yes"):tr("No","No"),focus,resolution(video,false)});
+                            String[] basic={cameraFacing(facing),id,kind,resolution(pixels,true),resolution(jpeg,true),cameraNumbers(c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES),""),cameraNumbers(c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)," mm"),flash==null?null:flash?tr("Sí","Yes"):tr("No","No"),focus,resolution(video,false)};
+                            String[] full=Arrays.copyOf(basic,23);
+                            try{System.arraycopy(cameraExtra(c,map),0,full,10,13);}catch(Exception ignored){}
+                            rows.add(full);
                         }catch(Exception e){rows.add(new String[]{tr("Cámara","Camera"),id,tr("Metadatos no disponibles","Metadata unavailable"),null,null,null,null,null,null,null});}
                     }
                 }
@@ -804,15 +878,31 @@ public final class MainActivity extends Activity {
                     if(r[9]!=null)detectedCameraFacts.add(cameraName+tr(" reporta un tamaño de salida de video de hasta "," reports video output size up to ")+r[9]+tr(". Esto no garantiza una velocidad de grabación concreta.",". This does not guarantee a particular recording frame rate."));
                     LinearLayout p=new LinearLayout(this);p.setOrientation(LinearLayout.VERTICAL);p.setPadding(dp(12),dp(12),dp(12),dp(12));p.setBackground(surface(blendColor(PANEL,BG,15),16));panel.addView(p,new LinearLayout.LayoutParams(-1,-2));space(panel,10);
                     text(p,r[0]+" · ID "+r[1],18,ACCENT,true);text(p,r[2],12,MUTED,false);space(p,10);
-                    detail(p,tr("Resolución del sensor reportada","Reported sensor resolution"),r[3]);
-                    detail(p,tr("Foto JPEG máxima","Maximum JPEG photo"),r[4]);
+                    detail(p,tr("Matriz del sensor en modo normal","Sensor array in normal mode"),r[3]);
+                    detail(p,tr("JPEG máximo en modo normal","Maximum normal-mode JPEG"),r[4]);
+                    if(r.length>10){detail(p,tr("Sensor en modo de máxima resolución","Maximum-resolution sensor array"),r[10]);detail(p,tr("JPEG de alta resolución","High-resolution JPEG"),r[11]);}
                     detail(p,tr("Apertura (número f)","Aperture (f-number)"),r[5]);
                     detail(p,tr("Distancia focal real","Actual focal length"),r[6]);
                     detail(p,tr("Flash","Flash"),r[7]);
                     detail(p,tr("Enfoque","Focus"),r[8]);
-                    detail(p,tr("Tamaño de salida de video máximo","Maximum video output size"),r[9]);
+                    detail(p,tr("Tamaño de salida de video máximo","Maximum video stream size"),r[9]);
+                    if(r.length>10){
+                        space(p,8);text(p,tr("Óptica y controles","Optics and controls"),16,ACCENT,true);
+                        detail(p,tr("Tamaño físico del sensor","Physical sensor size"),r[12]);
+                        detail(p,tr("Estabilización óptica (OIS)","Optical stabilization (OIS)"),r[13]);
+                        detail(p,tr("Estabilización electrónica (EIS)","Electronic stabilization (EIS)"),r[14]);
+                        detail(p,tr("Sensibilidad ISO","ISO sensitivity"),r[15]);
+                        detail(p,tr("Tiempo de exposición","Exposure time"),r[16]);
+                        detail(p,tr("Zoom digital máximo","Maximum digital zoom"),r[17]);
+                        if(r[18]!=null)detail(p,tr("Rango de zoom","Zoom ratio range"),r[18]);
+                        detail(p,tr("Captura RAW","RAW capture"),r[19]);
+                        space(p,8);text(p,tr("Video y fotogramas","Video and frame rates"),16,ACCENT,true);
+                        detail(p,tr("Rangos FPS de exposición automática","Auto-exposure FPS ranges"),r[20]);
+                        detail(p,tr("Salidas de video (hasta 8 tamaños; FPS teóricos)","Video streams (up to 8 sizes; theoretical FPS)"),r[21]);
+                        detail(p,tr("Modos de alta velocidad reportados","Reported high-speed modes"),r[22]);
+                    }
                 }
-                text(panel,tr("Android puede ocultar lentes auxiliares o limitar los metadatos. Los tamaños reportados no garantizan los modos de grabación de la app de cámara. No se abre la cámara ni se toman fotografías.","Android may hide auxiliary lenses or limit metadata. Reported sizes do not guarantee recording modes in the camera app. No camera is opened and no photos are taken."),12,MUTED,false);
+                text(panel,tr("Android puede ocultar lentes y modos de alta resolución. El agrupamiento de píxeles puede reducir los MP del modo normal respecto a la ficha comercial. Los FPS teóricos y tamaños de salida no garantizan grabación real. No se abre la cámara ni se toman fotografías.","Android may hide lenses and high-resolution modes. Pixel binning may reduce normal-mode MP compared with marketed specifications. Theoretical FPS and stream sizes do not guarantee recording. No camera is opened and no photos are taken."),12,MUTED,false);
                 showFact("camera");
             });
         }).start();
@@ -999,7 +1089,7 @@ public final class MainActivity extends Activity {
         text(body,tr("Equilibrio restaura los valores guardados antes del primer cambio. El brillo personalizado desactiva el ajuste automático hasta restaurarlo.","Balanced restores settings saved before the first change. Custom brightness disables automatic brightness until restored."),13,MUTED,false);
     }
     private void aboutPulse(){
-        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse · v1.0 RC 4");
+        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse · v1.0 RC 5");
         LinearLayout p=card();text(p,tr("Diagnóstico y mantenimiento de Android","Android diagnostics and maintenance"),19,INK,true);
         text(p,tr("Antes Galaxy Optimizer. Compatible con Android 6 o superior, según las funciones que permita el dispositivo.","Formerly Galaxy Optimizer. Android 6 or later, subject to device capabilities."),14,MUTED,false);
         text(p,tr("Desarrollada con ChatGPT (GPT-6.2 by OpenAI).","Developed with ChatGPT (GPT-6.2 by OpenAI)."),13,MUTED,false);
