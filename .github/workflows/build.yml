@@ -31,9 +31,9 @@ jobs:
       - name: Prepare downloadable APK
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Pulse-v1.0-rc.6.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs --min-sdk-version 23 Pulse-v1.0-rc.6.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs --min-sdk-version 24 Pulse-v1.0-rc.6.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Pulse-v1.0-rc.6.apk > apk-info.txt
-          grep -Fx "sdkVersion:'23'" apk-info.txt
+          grep -Fx "sdkVersion:'24'" apk-info.txt
           sha256sum Pulse-v1.0-rc.6.apk > Pulse-v1.0-rc.6.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
