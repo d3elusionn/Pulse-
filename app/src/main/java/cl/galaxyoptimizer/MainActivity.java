@@ -147,6 +147,7 @@ public final class MainActivity extends Activity {
         primary(p,tr("Aplicar juegos","Apply gaming"),()->beginProfile("gaming",display.isChecked(),false));
         actionTile(p,"preferences",profileTitle("custom",tr("Personalizar perfil","Custom profile")),tr("Brillo, tiempo de pantalla y sincronización","Brightness, timeout and sync"),()->customProfile());
         actionTile(p,"system",tr("Centro de restauración","Restore center"),tr("Ajustes originales guardados","Saved original settings"),()->restoreCenter());
+        actionTile(p,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
         text(body,tr("Modo normal · Acciones permitidas por Android","Standard mode · Android-permitted actions"),13,MUTED,true);
         showTips("profiles");showFact("profiles");
     }
@@ -226,9 +227,10 @@ public final class MainActivity extends Activity {
         p=card();text(p,tr("Herramientas","Tools"),18,INK,true);
         actionTile(p,"specs",tr("Widget de inicio","Home screen widget"),tr("Configura el acceso directo","Configure the shortcut"),()->widgetSettings());
         actionTile(p,"maintenance",tr("Perfiles de optimización","Optimization profiles"),profileName(),()->profiles());
+        actionTile(p,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
         actionTile(p,"system",tr("Guía de optimización","Optimization guide"),tr("Recomendaciones y ajustes","Recommendations and settings"),()->guide());
         actionTile(p,"system",tr("Acerca de Pulse","About Pulse"),tr("Privacidad y versión","Privacy and version"),()->aboutPulse());
-        text(body,"Pulse v1.0 RC 5",13,MUTED,true);
+        text(body,"Pulse v1.0 RC 6",13,MUTED,true);
         text(body,tr("Desarrollada con ChatGPT (GPT-6.2).","Developed with ChatGPT (GPT-6.2)."),12,MUTED,false);showFact("preferences");
     }
     private LinearLayout body;
@@ -260,6 +262,12 @@ public final class MainActivity extends Activity {
             case "smart":return ()->smartOptimize();
             case "protected":return ()->protectedAppsScreen();
             case "restore":return ()->restoreCenter();
+            case "advanced":return ()->advancedScreen();
+            case "animations":return ()->animationScreen();
+            case "advancedApps":return ()->advancedApps(false);
+            case "advancedGames":return ()->advancedApps(true);
+            case "advancedRestore":return ()->advancedRestoreScreen();
+            case "benchmark":return ()->cpuBenchmarkScreen();
             case "charging":return ()->chargingMonitor();
             case "lite":return ()->liteSettings();
             case "diagnostics":return ()->diagnostics();
@@ -1089,7 +1097,7 @@ public final class MainActivity extends Activity {
         text(body,tr("Equilibrio restaura los valores guardados antes del primer cambio. El brillo personalizado desactiva el ajuste automático hasta restaurarlo.","Balanced restores settings saved before the first change. Custom brightness disables automatic brightness until restored."),13,MUTED,false);
     }
     private void aboutPulse(){
-        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse · v1.0 RC 5");
+        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse · v1.0 RC 6");
         LinearLayout p=card();text(p,tr("Diagnóstico y mantenimiento de Android","Android diagnostics and maintenance"),19,INK,true);
         text(p,tr("Antes Galaxy Optimizer. Compatible con Android 6 o superior, según las funciones que permita el dispositivo.","Formerly Galaxy Optimizer. Android 6 or later, subject to device capabilities."),14,MUTED,false);
         text(p,tr("Desarrollada con ChatGPT (GPT-6.2 by OpenAI).","Developed with ChatGPT (GPT-6.2 by OpenAI)."),13,MUTED,false);
@@ -1174,6 +1182,7 @@ public final class MainActivity extends Activity {
         text(p,tr("Sincronización: ","Auto-sync: ")+(sync?(prefs.getBoolean("original_sync",true)?tr("Activada","On"):tr("Desactivada","Off")):tr("Sin copia guardada","No saved setting")),14,MUTED,false);
         if(display||sync)primary(p,tr("Restaurar ajustes guardados","Restore saved settings"),()->new AlertDialog.Builder(this).setTitle(tr("¿Restaurar ajustes?","Restore settings?")).setMessage(tr("Se volverá a Equilibrio y se intentarán restaurar los valores guardados, incluidos los que hayas cambiado manualmente después. No se restauran archivos ni procesos cerrados.","Balanced will be selected and saved settings will be restored where possible, including settings you may have manually changed since. Files and closed processes are not restored.")).setNegativeButton(tr("Cancelar","Cancel"),null).setPositiveButton(tr("Restaurar","Restore"),(d,w)->beginProfile("equilibrio",true,false)).show());
         else text(p,tr("No hay cambios guardados que restaurar.","No saved changes to restore."),14,MUTED,false);
+        button(body,tr("Restauración avanzada","Advanced restore"),()->advancedRestoreScreen());
         button(body,tr("Actualizar estado","Refresh status"),()->restoreCenter());
     }
     private void chargingMonitor(){
@@ -1199,9 +1208,177 @@ public final class MainActivity extends Activity {
         if(activeActivity)monitorTick.run();
     }
 
+
+    private static final String[] ANIMATION_KEYS={"window_animation_scale","transition_animation_scale","animator_duration_scale"};
+    private boolean advancedBusy=false,benchmarkBusy=false;
+    private android.content.SharedPreferences advancedPrefs(){return getSharedPreferences("advanced_restore",MODE_PRIVATE);}
+    private boolean advancedOwner(){return android.os.Process.myUid()/100000==0;}
+    private String advancedState(){
+        if(!advancedOwner())return tr("Solo usuario principal","Primary user only");
+        if(!AdvancedClient.available())return tr("Shizuku v13+ no conectado","Shizuku v13+ not connected");
+        return AdvancedClient.granted()?tr("Conectado y autorizado","Connected and authorized"):tr("Conectado · falta autorización","Connected · authorization required");
+    }
+    private void advancedScreen(){
+        base("advanced",tr("Modo avanzado","Advanced mode"),tr("Cambios explícitos, verificables y reversibles cuando sea posible.","Explicit, verifiable changes, reversible where possible."));
+        LinearLayout p=card();text(p,"Shizuku",20,INK,true);text(p,advancedState(),16,ACCENT,true);
+        text(p,tr("Opcional. Instala y activa Shizuku v13 o posterior. En Android 11+ puede iniciarse mediante depuración inalámbrica sin root. No se ejecuta ninguna optimización al autorizar.","Optional. Install and start Shizuku v13 or later. On Android 11+ wireless debugging can start it without root. Authorization alone performs no optimization."),14,MUTED,false);
+        button(p,tr("Abrir Shizuku","Open Shizuku"),()->{
+            try{Intent i=getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");if(i==null)throw new IllegalStateException();startActivity(i);}
+            catch(Exception e){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/")));}catch(Exception ignored){toast(tr("Shizuku no disponible","Shizuku unavailable"));}}
+        });
+        if(advancedOwner()&&AdvancedClient.available()&&!AdvancedClient.granted())primary(p,tr("Autorizar Pulse","Authorize Pulse"),()->{try{rikka.shizuku.Shizuku.requestPermission(706);}catch(Exception e){toast(tr("No se pudo solicitar autorización","Could not request authorization"));}});
+        button(p,tr("Actualizar conexión","Refresh connection"),()->advancedScreen());
+        p=card();text(p,tr("Ajustes avanzados","Advanced settings"),18,INK,true);
+        actionTile(p,"display",tr("Animaciones del sistema","System animations"),tr("Transiciones más rápidas; no aumenta la potencia de CPU","Faster transitions; does not increase CPU power"),()->animationScreen());
+        actionTile(p,"ram",tr("Detener aplicaciones","Force-stop apps"),tr("Detén una app de usuario seleccionada","Stop a selected user app"),()->advancedApps(false));
+        actionTile(p,"preferences",tr("Game Mode nativo","Native Game Mode"),tr("Selecciona un juego compatible","Select a supported game"),()->advancedApps(true));
+        actionTile(p,"system",tr("Restauración avanzada","Advanced restore"),advancedPrefs().getAll().size()+tr(" valores originales guardados"," saved original values"),()->advancedRestoreScreen());
+        p=card();actionTile(p,"cpu",tr("Prueba de CPU","CPU benchmark"),tr("Medición local de SHA-256 antes y después","Local SHA-256 before and after"),()->cpuBenchmarkScreen());
+        text(body,tr("No se modifica el kernel, la protección térmica ni los datos de otras apps. Algunos fabricantes limitan los comandos de ADB. El servicio de Pulse se inicia solo para cada operación.","No kernel, thermal protection or other apps' data changes. Some manufacturers restrict ADB commands. Pulse starts its service only for each operation."),13,MUTED,false);
+    }
+    private void advancedTask(AdvancedClient.Work work,Runnable refresh){
+        if(advancedBusy){toast(tr("Hay una operación en curso","An operation is running"));return;}
+        if(!advancedOwner()||!AdvancedClient.granted()){toast(tr("Conecta y autoriza Shizuku primero","Connect and authorize Shizuku first"));return;}
+        advancedBusy=true;final int gen=generation;
+        final TextView message=text(body,tr("Ejecutando y comprobando…","Running and checking…"),15,ACCENT,true);
+        new Thread(()->{String result;try{result=AdvancedClient.session(getApplicationContext(),work);}catch(Exception e){result=tr("No completado: ","Not completed: ")+e.getMessage();}
+            final String outcome=result;
+            runOnUiThread(()->{advancedBusy=false;if(isFinishing()||isDestroyed())return;if(gen!=generation){toast(tr("Operación terminada. Revisa el estado y las copias guardadas.","Operation ended. Check status and saved backups."));return;}message.setText(outcome);button(body,tr("Actualizar estado","Refresh status"),refresh);});
+        }).start();
+    }
+    private boolean sameAnimation(String a,String b){
+        if(a.equals(b))return true;
+        try{return Math.abs(Float.parseFloat(a)-Float.parseFloat(b))<0.0001f;}catch(Exception e){return false;}
+    }
+    private void animationScreen(){
+        base("animations",tr("Animaciones del sistema","System animations"),tr("Reduce la duración de las transiciones, no los tiempos de cálculo.","Reduce transition durations, not computation times."));
+        LinearLayout p=card();
+        for(String key:ANIMATION_KEYS)detail(p,key,Settings.Global.getString(getContentResolver(),key));
+        text(p,tr("0,5× hace más cortas las animaciones; 0× las desactiva. Pulse guarda los valores originales antes de modificarlos.","0.5× shortens animations; 0× disables them. Pulse saves original values before changes."),14,MUTED,false);
+        for(String scale:new String[]{"0.5","0","1"})button(p,scale+"×",()->new AlertDialog.Builder(this).setTitle(tr("Cambiar animaciones","Change animations")).setMessage(tr("Se ajustarán las tres escalas del sistema a ","All three system animation scales will be set to ")+scale+"×.").setNegativeButton(tr("Cancelar","Cancel"),null).setPositiveButton(tr("Aplicar","Apply"),(d,w)->advancedTask(service->{
+            android.content.SharedPreferences prefs=advancedPrefs();
+            android.content.SharedPreferences.Editor edit=prefs.edit();
+            for(String key:ANIMATION_KEYS){String old=AdvancedClient.checked(service,"readAnimation",key,"");if(!old.matches("null|[0-9]{1,2}(?:\\.[0-9]{1,6})?"))throw new IllegalStateException("Unexpected original setting");if(!prefs.contains("anim:"+key))edit.putString("anim:"+key,old);}
+            if(!edit.commit())throw new IllegalStateException("Backup not saved");
+            StringBuilder result=new StringBuilder();
+            for(String key:ANIMATION_KEYS){String actual=AdvancedClient.checked(service,"writeAnimation",key,scale);result.append(key).append(": ").append(actual).append(sameAnimation(scale,actual)?" ✓":" — "+tr("no verificado","not verified")).append("\n");}
+            return result.toString();
+        },()->animationScreen())).show());
+        button(p,tr("Restaurar valores originales","Restore original values"),()->advancedRestoreScreen());
+    }
+    private boolean safeStopTarget(ApplicationInfo a){
+        String pkg=a.packageName,lower=pkg.toLowerCase(Locale.ROOT);
+        if(pkg.equals("moe.shizuku.privileged.api")||OptimizerWidget.isProtected(this,pkg))return false;
+        String ime=Settings.Secure.getString(getContentResolver(),Settings.Secure.DEFAULT_INPUT_METHOD);
+        android.content.pm.ResolveInfo home=getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),PackageManager.MATCH_DEFAULT_ONLY);
+        if(ime!=null&&ime.startsWith(pkg+"/"))return false;
+        if(home!=null&&home.activityInfo!=null&&pkg.equals(home.activityInfo.packageName))return false;
+        for(String word:new String[]{"whatsapp","telegram","signal","messaging","clock","alarm","launcher","keyboard","vpn","shizuku"})if(lower.contains(word))return false;
+        return true;
+    }
+    private void advancedApps(boolean game){
+        base(game?"advancedGames":"advancedApps",game?tr("Game Mode nativo","Native Game Mode"):tr("Detener aplicaciones","Force-stop apps"),game?tr("Solo juegos clasificados por Android. Requiere compatibilidad del fabricante.","Only Android-classified games. Requires manufacturer support."):tr("Solo apps de usuario. Se pueden interrumpir tareas y notificaciones hasta volver a abrirlas.","User apps only. Tasks and notifications may be interrupted until reopened."));
+        if(game&&Build.VERSION.SDK_INT<31){text(body,tr("Game Mode requiere Android 12 o posterior y soporte del fabricante.","Game Mode requires Android 12 or later and manufacturer support."),14,MUTED,false);return;}
+        PackageManager pm=getPackageManager();List<ApplicationInfo> list=userApps();int count=0;
+        for(ApplicationInfo a:list){
+            if(game){if(Build.VERSION.SDK_INT<26||a.category!=ApplicationInfo.CATEGORY_GAME)continue;}
+            else if(!safeStopTarget(a))continue;
+            String name=a.loadLabel(pm).toString();String pkg=a.packageName;count++;
+            LinearLayout p=card();text(p,name,17,INK,true);text(p,pkg,12,MUTED,false);
+            if(game){
+                button(p,tr("Consultar modos","Check modes"),()->advancedTask(service->AdvancedClient.checked(service,"gameRead",pkg,""),()->advancedApps(true)));
+                for(String mode:new String[]{"performance","battery","standard"})button(p,mode.equals("performance")?tr("Rendimiento","Performance"):mode.equals("battery")?tr("Autonomía","Battery"):tr("Estándar","Standard"),()->new AlertDialog.Builder(this).setTitle(name).setMessage(tr("Cambiar el modo nativo a ","Change native game mode to ")+mode+tr(". Puede requerir reiniciar el juego; no garantiza más FPS.",". May require restarting the game; higher FPS is not guaranteed.")).setNegativeButton(tr("Cancelar","Cancel"),null).setPositiveButton(tr("Aplicar","Apply"),(d,w)->advancedTask(service->{
+                    String before=AdvancedClient.checked(service,"gameRead",pkg,"");String old=parseGameMode(before);
+                    if(old==null||!gameModeAvailable(before,mode))throw new IllegalStateException("Mode not available or original mode cannot be restored: "+before);
+                    android.content.SharedPreferences prefs=advancedPrefs();
+                    if(!prefs.contains("game:"+pkg)&&!prefs.edit().putString("game:"+pkg,old).commit())throw new IllegalStateException("Backup not saved");
+                    String after=AdvancedClient.checked(service,"gameWrite",pkg,mode);
+                    return after+"\n"+(mode.equals(parseGameMode(after))?tr("Modo verificado","Mode verified"):tr("Cambio no verificado","Change not verified"));
+                },()->advancedApps(true))).show());
+            }else button(p,tr("Detener aplicación","Force-stop app"),()->new AlertDialog.Builder(this).setTitle(name).setMessage(tr("Cierra primero cualquier tarea importante. Detener esta app puede interrumpir descargas, audio y notificaciones; vuelve a abrirla para usarla. No borra sus datos.","Finish important work first. Force-stopping this app can interrupt downloads, audio and notifications; reopen it to use it. No app data is deleted.")).setNegativeButton(tr("Cancelar","Cancel"),null).setPositiveButton(tr("Detener","Stop"),(d,w)->{
+                if(!safeStopTarget(a)){toast(tr("Aplicación protegida","Protected app"));return;}
+                advancedTask(service->{
+                    if(OptimizerWidget.isProtected(this,pkg))throw new SecurityException("Protected app");
+                    return AdvancedClient.checked(service,"stop",pkg,"")+"\n"+tr("No se ha medido una mejora de rendimiento.","No performance improvement has been measured.");
+                },()->advancedApps(false));
+            }).show());
+        }
+        if(count==0)text(body,tr("No hay aplicaciones elegibles visibles.","No visible eligible apps."),14,MUTED,false);
+    }
+    private String parseGameMode(String output){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("current mode:\\s*(standard|performance|battery|1|2|3)\\s*,",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(output);
+        if(!m.find())return null;String value=m.group(1).toLowerCase(Locale.ROOT);return value.equals("1")?"standard":value.equals("2")?"performance":value.equals("3")?"battery":value;
+    }
+    private boolean gameModeAvailable(String output,String mode){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("available game modes:\\s*\\[([^\\]]*)\\]",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(output);
+        if(!m.find())return false;
+        for(String token:m.group(1).split(",")){String v=token.trim().toLowerCase(Locale.ROOT);if(v.equals(mode)||v.equals(mode.equals("standard")?"1":mode.equals("performance")?"2":"3"))return true;}return false;
+    }
+    private void advancedRestoreScreen(){
+        base("advancedRestore",tr("Restauración avanzada","Advanced restore"),tr("Restaura valores guardados antes de aplicar cambios. Se requiere Shizuku.","Restore values saved before changes. Shizuku required."));
+        Map<String,?> values=advancedPrefs().getAll();
+        if(values.isEmpty())text(body,tr("No hay copias avanzadas guardadas.","No advanced backups saved."),14,MUTED,false);
+        for(Map.Entry<String,?> entry:values.entrySet()){
+            final String key=entry.getKey(),value=String.valueOf(entry.getValue());
+            if(!key.startsWith("anim:")&&!key.startsWith("game:"))continue;
+            LinearLayout p=card();text(p,key.substring(5),16,INK,true);text(p,tr("Original: ","Original: ")+value,14,MUTED,false);
+            button(p,tr("Restaurar","Restore"),()->new AlertDialog.Builder(this).setTitle(tr("Restaurar ajuste","Restore setting")).setMessage(tr("Esto puede sobrescribir cambios manuales posteriores.","This may overwrite later manual changes.")).setNegativeButton(tr("Cancelar","Cancel"),null).setPositiveButton(tr("Restaurar","Restore"),(d,w)->advancedTask(service->{
+                boolean animation=key.startsWith("anim:");
+                String after=AdvancedClient.checked(service,animation?"writeAnimation":"gameWrite",key.substring(5),value);
+                boolean ok=animation?sameAnimation(value,after):value.equals(parseGameMode(after));
+                if(ok&&!advancedPrefs().edit().remove(key).commit())throw new IllegalStateException("Restored but backup not cleared");
+                return after+"\n"+(ok?tr("Restauración verificada","Restore verified"):tr("No verificado; copia conservada","Not verified; backup retained"));
+            },()->advancedRestoreScreen())).show());
+        }
+        text(body,tr("Restaura antes de desinstalar Pulse. Las copias se perderán al borrar sus datos. Las apps detenidas se reactivan al abrirlas; no se restaura un proceso cerrado.","Restore before uninstalling Pulse. Backups are lost if app data is cleared. Reopen stopped apps to use them again; a stopped process cannot be restored."),13,MUTED,false);
+    }
+    private void cpuBenchmarkScreen(){
+        base("benchmark",tr("Prueba de CPU","CPU benchmark"),tr("Prueba breve de SHA-256 en un hilo; no es una puntuación general del dispositivo.","Short single-thread SHA-256 test; not an overall device score."));
+        android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+        LinearLayout p=card();detail(p,tr("Referencia anterior","Saved baseline"),prefs.contains("hash_baseline")?String.format(Locale.getDefault(),"%.1f MB/s",prefs.getFloat("hash_baseline",0)):"—");
+        if(prefs.contains("hash_temp"))detail(p,tr("Temperatura de batería en referencia","Baseline battery temperature"),String.format(Locale.getDefault(),"%.1f °C",prefs.getFloat("hash_temp",0)));
+        text(p,tr("Ejecuta tres rondas de 32 MB y usa la mediana. Compara en condiciones similares, sin cargar el teléfono ni tener otras tareas activas. El resultado mide esta carga de trabajo, no los FPS.","Runs three 32 MB rounds and uses the median. Compare under similar conditions, unplugged and without other active tasks. Measures this workload, not FPS."),14,MUTED,false);
+        button(p,tr("Medir referencia","Measure baseline"),()->runHashBenchmark(true));
+        button(p,tr("Comparar con referencia","Compare with baseline"),()->runHashBenchmark(false));
+    }
+    private float benchmarkTemperature(){
+        Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int temp=b==null?Integer.MIN_VALUE:b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,Integer.MIN_VALUE);
+        return temp==Integer.MIN_VALUE?Float.NaN:temp/10f;
+    }
+    private void runHashBenchmark(boolean baseline){
+        if(benchmarkBusy){toast(tr("Prueba en curso","Test running"));return;}
+        android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+        if(!baseline&&!prefs.contains("hash_baseline")){toast(tr("Mide primero una referencia","Measure a baseline first"));return;}
+        if(thermalStatus()>=2||benchmarkTemperature()>=42){toast(tr("Espera a que se enfríe el dispositivo","Allow device to cool first"));return;}
+        benchmarkBusy=true;final int gen=generation;final float temp=benchmarkTemperature();
+        final TextView result=text(body,tr("Midiendo…","Measuring…"),15,ACCENT,true);
+        new Thread(()->{
+            String output;
+            try{
+                java.security.MessageDigest sha=java.security.MessageDigest.getInstance("SHA-256");byte[] data=new byte[1024*1024];
+                new java.util.Random(42).nextBytes(data);sha.update(data);sha.digest();
+                double[] rates=new double[3];
+                for(int round=0;round<3;round++){
+                    if(thermalStatus()>=2||benchmarkTemperature()>=42)throw new IllegalStateException("Thermal limit");
+                    long start=System.nanoTime();for(int n=0;n<32;n++){sha.update(data);sha.digest();}
+                    rates[round]=32*1048576.0/1000000.0/((System.nanoTime()-start)/1e9);
+                }
+                Arrays.sort(rates);float rate=(float)rates[1];
+                if(baseline){android.content.SharedPreferences.Editor edit=prefs.edit().putFloat("hash_baseline",rate);if(!Float.isNaN(temp))edit.putFloat("hash_temp",temp);else edit.remove("hash_temp");edit.apply();}
+                output=String.format(Locale.getDefault(),"%.1f MB/s",rate);
+                if(!baseline){float old=prefs.getFloat("hash_baseline",0);if(old>0)output+="\n"+String.format(Locale.getDefault(),"%+.1f%%",100*(rate/old-1))+tr(" respecto a referencia (variación observada)"," vs baseline (observed variation)");}
+                if(!Float.isNaN(temp))output+="\n"+tr("Temperatura inicial de batería: ","Initial battery temperature: ")+String.format(Locale.getDefault(),"%.1f °C",temp);
+                if(!baseline&&prefs.contains("hash_temp")&&!Float.isNaN(temp)&&Math.abs(prefs.getFloat("hash_temp",temp)-temp)>2)output+="\n"+tr("Temperaturas distintas: comparación limitada.","Different temperatures: comparison limited.");
+            }catch(Exception e){output=tr("Prueba interrumpida: ","Test interrupted: ")+e.getMessage();}
+            final String shown=output;runOnUiThread(()->{benchmarkBusy=false;if(gen==generation&&!isFinishing()&&!isDestroyed())result.setText(shown);});
+        }).start();
+    }
+
     private void maintenance(){
         base("maintenance",tr("Herramientas","Tools"),tr("Diagnóstico y mantenimiento","Diagnostics and maintenance"));
         profileStatus(true);
+        LinearLayout advanced=card();actionTile(advanced,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
         LinearLayout smart=card();actionTile(smart,"maintenance","Smart Optimize",tr("Diagnóstico y recomendaciones","Diagnosis and recommendations"),()->smartOptimize());
         actionTile(smart,"preferences",tr("Aplicaciones protegidas","Protected apps"),tr("Excluir de las solicitudes de limpieza","Exclude from cleanup requests"),()->protectedAppsScreen());
         actionTile(smart,"system",tr("Centro de restauración","Restore center"),tr("Recupera ajustes previos","Recover previous settings"),()->restoreCenter());
