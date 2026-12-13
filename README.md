@@ -4,15 +4,15 @@ Android maintenance, hardware diagnostics and device monitoring. Formerly Galaxy
 
 Mantenimiento, diagnóstico de hardware y monitorización de Android. Antes Galaxy Optimizer. Compatible con dispositivos de distintas marcas que ejecuten Android 6.0 o superior.
 
-**Release candidate 4:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
+**Release candidate 5:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
 
 ## Current download / Descarga actual
 
-**Pulse v1.0 RC 4** — newest development build / versión de desarrollo más reciente.
+**Pulse v1.0 RC 5** — newest development build / versión de desarrollo más reciente.
 
-- [Download APK / Descargar APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.4/Pulse-v1.0-rc.4.apk)
-- [Release notes / Notas de la versión](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.4)
-- [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.4/Pulse-v1.0-rc.4.apk.sha256)
+- [Download APK / Descargar APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.5/Pulse-v1.0-rc.5.apk)
+- [Release notes / Notas de la versión](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.5)
+- [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.5/Pulse-v1.0-rc.5.apk.sha256)
 
 Independent repository for Pulse releases, starting with RC 3. / Repositorio independiente de Pulse, a partir de RC 3.
 
@@ -54,6 +54,10 @@ Estos son ejemplos de equipos que podrían ejecutar el APK si su **versión inst
 On Android 14+, RAM management opens system options rather than closing other apps automatically. On older versions Android may ignore requests to close background processes. Hardware readings, widget behavior and file access depend on the system and manufacturer. See [Android platform restrictions](https://developer.android.com/about/versions/14/behavior-changes-all#kill-background-processes).
 
 En Android 14 o superior, la gestión de RAM abre opciones del sistema en lugar de cerrar otras apps automáticamente. En versiones anteriores Android puede ignorar solicitudes de cierre de procesos. Las lecturas de hardware, los widgets y el acceso a archivos dependen del sistema y fabricante.
+
+## Pulse v1.0 RC 5
+
+- Expanded camera specifications, high-resolution outputs, sensor and optics metadata, and reported video modes. No new permissions or dependencies.
 
 ## Pulse v1.0 RC 4
 
