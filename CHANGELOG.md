@@ -3,6 +3,24 @@
 All notable changes are documented here in reverse chronological order.
 Todos los cambios relevantes se documentan aquí, de la versión más reciente a la más antigua.
 
+## v1.0-rc.7 — 2026-12-13
+
+### English
+
+- Standard edition supports Android 6.0 (API 23), including original Galaxy J2 Prime firmware. No Shizuku dependency, provider or privileged service.
+- Advanced edition requires Android 7.0 (API 24) and retains optional Shizuku integration.
+- Both editions include the same basic maintenance, diagnostics, device lab and CPU SHA-256 benchmark.
+- Shared app ID: the editions replace each other when signatures match. Restore advanced settings before switching to Standard; do not clear app data before restoring.
+- Builds and lint checks for both variants; verify SDK levels, manifest separation and matching signatures within the same build. Physical-device testing pending.
+
+### Español
+
+- Edición Standard compatible con Android 6.0 (API 23), incluido el firmware original del Galaxy J2 Prime. Sin dependencia, proveedor ni servicio privilegiado de Shizuku.
+- Edición Advanced requiere Android 7.0 (API 24) y conserva Shizuku opcional.
+- Ambas incluyen las mismas funciones básicas, diagnóstico, laboratorio y prueba de CPU SHA-256.
+- Identificador compartido: las ediciones se sustituyen cuando coinciden las firmas. Restaura los ajustes avanzados antes de pasar a Standard; no borres los datos antes de restaurar.
+- Compilación y lint de ambas variantes, comprobación de SDK, separación de manifiestos y firmas coincidentes dentro de una misma compilación. Pruebas físicas pendientes.
+
 ## v1.0-rc.6 — 2026-12-13
 
 **Compatibility / Compatibilidad:** Android 7.0+ (API 24), required by the Shizuku library. Android 6.0 users can continue with RC 5. / Android 7.0+ (API 24), requerido por la biblioteca Shizuku. Los usuarios de Android 6.0 pueden continuar con RC 5.

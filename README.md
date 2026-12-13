@@ -1,18 +1,25 @@
 # Pulse
 
-Android maintenance, hardware diagnostics and device monitoring. Formerly Galaxy Optimizer. Designed for compatible devices across manufacturers running Android 7.0 or later. Developed with ChatGPT (GPT-6.2 by OpenAI).
+Android maintenance, hardware diagnostics and device monitoring. Formerly Galaxy Optimizer. Designed for compatible devices across manufacturers running Android 6.0 or later (Standard) or Android 7.0 or later (Advanced). Developed with ChatGPT (GPT-6.2 by OpenAI).
 
-Mantenimiento, diagnóstico de hardware y monitorización de Android. Antes Galaxy Optimizer. Compatible con dispositivos de distintas marcas que ejecuten Android 7.0 o superior.
+Mantenimiento, diagnóstico de hardware y monitorización de Android. Antes Galaxy Optimizer. Compatible con dispositivos de distintas marcas que ejecuten Android 6.0 o superior (Standard) o Android 7.0 o superior (Advanced).
 
-**Release candidate 6:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
+**Release candidate 7:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
 
 ## Current download / Descarga actual
 
-**Pulse v1.0 RC 6** — newest development build / versión de desarrollo más reciente.
+**Pulse v1.0 RC 7** — two editions / dos ediciones.
 
-- [Download APK / Descargar APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.6/Pulse-v1.0-rc.6.apk)
-- [Release notes / Notas de la versión](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.6)
-- [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.6/Pulse-v1.0-rc.6.apk.sha256)
+| Edition / Edición | Minimum Android | Download / Descarga |
+| --- | --- | --- |
+| Standard | 6.0 (API 23) | [APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.7/Pulse-Standard-v1.0-rc.7.apk) · [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.7/Pulse-Standard-v1.0-rc.7.apk.sha256) |
+| Advanced | 7.0 (API 24) | [APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.7/Pulse-Advanced-v1.0-rc.7.apk) · [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.7/Pulse-Advanced-v1.0-rc.7.apk.sha256) |
+
+Both include diagnostics, cleaning, basic profiles, device lab and CPU benchmark. Only Advanced includes Shizuku libraries and privileged tools. Both use the same application ID, so they replace one another rather than coexist; same-signature installation is required. Restore advanced settings before switching to Standard, and restore all saved changes before uninstalling or clearing data. Debug signing keys may differ across releases.
+
+Ambas incluyen diagnóstico, limpieza, perfiles básicos, laboratorio y prueba de CPU. Solo Advanced incorpora bibliotecas de Shizuku y herramientas privilegiadas. Comparten identificador de aplicación, por lo que se sustituyen entre sí; se requiere la misma firma. Restaura los ajustes avanzados antes de pasar a Standard y todos los ajustes antes de desinstalar o borrar datos. Las firmas de desarrollo pueden variar entre versiones.
+
+[Release notes / Notas de la versión](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.7)
 
 Independent repository for Pulse releases, starting with RC 3. / Repositorio independiente de Pulse, a partir de RC 3.
 
@@ -28,11 +35,11 @@ Independent repository for Pulse releases, starting with RC 3. / Repositorio ind
 | Samsung Galaxy J2 Core (SM-J260 series) | Android 8.1 | Intended / Prevista |
 | Samsung Galaxy A02 (SM-A022 series) | Android 10 | Intended / Prevista |
 | Samsung Galaxy A11 (SM-A115 series) | Android 10 | Intended / Prevista |
-| Other Samsung Galaxy and other Android brands | Android 7.0+ | Potential / Potencial |
+| Other Samsung Galaxy and other Android brands | Android 6.0+ Standard / 7.0+ Advanced | Potential / Potencial |
 
-Minimum Android version for the APK is 6.0 (API 23). The listed phone models are design targets, not a certified device list. Android version and OEM restrictions determine which features work. Physical tests on these models are not yet confirmed.
+Minimum Android version is 6.0 (API 23) for Standard and 7.0 (API 24) for Advanced. The listed phone models are design targets, not a certified device list. Android version and OEM restrictions determine which features work. Physical tests on these models are not yet confirmed.
 
-La versión mínima del APK es Android 7.0 (API 24). Los modelos indicados son objetivos de diseño, no una lista certificada. Las funciones dependen de la versión de Android y de las restricciones del fabricante. Aún no se han confirmado pruebas físicas en estos modelos.
+La versión mínima es Android 6.0 (API 23) para Standard y Android 7.0 (API 24) para Advanced. Los modelos indicados son objetivos de diseño, no una lista certificada. Las funciones dependen de la versión de Android y de las restricciones del fabricante. Aún no se han confirmado pruebas físicas en estos modelos.
 
 ## Additional potentially compatible phones / Otros teléfonos potencialmente compatibles
 
@@ -42,18 +49,24 @@ Estos son ejemplos de equipos que podrían ejecutar el APK si su **versión inst
 
 | Example models / Modelos de ejemplo | Requirement / Requisito |
 | --- | --- |
-| Samsung Galaxy J1 (2016), J2 (2016), J3 (2016/2017), J5/J7 (2015–2017), J2 Prime, J7 Prime | Android 7.0+ required |
-| Samsung Galaxy J2 Core, J4, J4 Core, J6, J8 | Android 7.0+ required |
-| Samsung Galaxy A01, A01 Core, A02, A03, A04, A05, A06, A10, A11, A12, A13, A14, A15, A20, A21s, A30, A50, A51, A52, A54, A55 | Android 7.0+ required |
-| Samsung Galaxy M10, M12, M20, M21, M31, M32; S6–S24; Note 8–20 families | Android 7.0+ required |
-| Motorola Moto E4, E5, E6, E7, E13, G4, G5, G6, G7, G8, G9, G Power, G54, G84, G85, G86 | Android 7.0+ required |
-| Xiaomi Redmi 4A, 5A, 6A, 7A, 8A, 9A, 10A, 12C; Redmi Note 5–13 families; POCO M3, X3, X5 | Android 7.0+ required |
-| Huawei Y5/Y6/Y7/Y9 (2018–2019), P20 Lite, P30 Lite; Nokia 1/2/3/5/6 series; LG K10 (2017), K40, K50 | Android 7.0+ required |
-| Google Pixel, OnePlus, OPPO, Realme, Vivo, Honor and other Android smartphones | Android 7.0+ required |
+| Samsung Galaxy J1 (2016), J2 (2016), J3 (2016/2017), J5/J7 (2015–2017), J2 Prime, J7 Prime | Android 6.0+ Standard / 7.0+ Advanced |
+| Samsung Galaxy J2 Core, J4, J4 Core, J6, J8 | Android 6.0+ Standard / 7.0+ Advanced |
+| Samsung Galaxy A01, A01 Core, A02, A03, A04, A05, A06, A10, A11, A12, A13, A14, A15, A20, A21s, A30, A50, A51, A52, A54, A55 | Android 6.0+ Standard / 7.0+ Advanced |
+| Samsung Galaxy M10, M12, M20, M21, M31, M32; S6–S24; Note 8–20 families | Android 6.0+ Standard / 7.0+ Advanced |
+| Motorola Moto E4, E5, E6, E7, E13, G4, G5, G6, G7, G8, G9, G Power, G54, G84, G85, G86 | Android 6.0+ Standard / 7.0+ Advanced |
+| Xiaomi Redmi 4A, 5A, 6A, 7A, 8A, 9A, 10A, 12C; Redmi Note 5–13 families; POCO M3, X3, X5 | Android 6.0+ Standard / 7.0+ Advanced |
+| Huawei Y5/Y6/Y7/Y9 (2018–2019), P20 Lite, P30 Lite; Nokia 1/2/3/5/6 series; LG K10 (2017), K40, K50 | Android 6.0+ Standard / 7.0+ Advanced |
+| Google Pixel, OnePlus, OPPO, Realme, Vivo, Honor and other Android smartphones | Android 6.0+ Standard / 7.0+ Advanced |
 
 On Android 14+, RAM management opens system options rather than closing other apps automatically. On older versions Android may ignore requests to close background processes. Hardware readings, widget behavior and file access depend on the system and manufacturer. See [Android platform restrictions](https://developer.android.com/about/versions/14/behavior-changes-all#kill-background-processes).
 
 En Android 14 o superior, la gestión de RAM abre opciones del sistema en lugar de cerrar otras apps automáticamente. En versiones anteriores Android puede ignorar solicitudes de cierre de procesos. Las lecturas de hardware, los widgets y el acceso a archivos dependen del sistema y fabricante.
+
+## Pulse v1.0 RC 7
+
+- Two editions from a shared codebase: Standard (Android 6.0+) and Advanced (Android 7.0+).
+- Shizuku dependency and provider only in Advanced. Shared basic features, including CPU benchmark.
+- Builds, lint checks, APK minimum SDK verification and signing checks for both variants.
 
 ## Pulse v1.0 RC 6
 

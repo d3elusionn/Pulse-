@@ -27,20 +27,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Prepare downloadable APK
+      - run: gradle --no-daemon :app:assembleStandardDebug :app:assembleAdvancedDebug :app:lintStandardDebug :app:lintAdvancedDebug
+      - name: Prepare and verify both APKs
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Pulse-v1.0-rc.6.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs --min-sdk-version 24 Pulse-v1.0-rc.6.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Pulse-v1.0-rc.6.apk > apk-info.txt
-          grep -Fx "sdkVersion:'24'" apk-info.txt
-          sha256sum Pulse-v1.0-rc.6.apk > Pulse-v1.0-rc.6.apk.sha256
+          set -euo pipefail
+          for edition in standard advanced; do
+            if [ "$edition" = standard ]; then label=Standard; min=23; else label=Advanced; min=24; fi
+            apk="Pulse-${label}-v1.0-rc.7.apk"
+            cp "app/build/outputs/apk/$edition/debug/app-$edition-debug.apk" "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs --min-sdk-version "$min" "$apk" > "$edition-signing.txt"
+            cat "$edition-signing.txt"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$edition-info.txt"
+            grep -Fx "sdkVersion:'$min'" "$edition-info.txt"
+            grep -F "package: name='cl.galaxyoptimizer'" "$edition-info.txt"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$apk" AndroidManifest.xml > "$edition-manifest.txt"
+            sha256sum "$apk" > "$apk.sha256"
+          done
+          if grep -Fq 'rikka.shizuku.ShizukuProvider' standard-manifest.txt; then echo 'Unexpected Shizuku provider in Standard'; exit 1; fi
+          grep -F 'rikka.shizuku.ShizukuProvider' advanced-manifest.txt
+          diff <(grep 'certificate SHA-256 digest:' standard-signing.txt) <(grep 'certificate SHA-256 digest:' advanced-signing.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: Pulse-APK
           path: |
-            Pulse-v1.0-rc.6.apk
-            Pulse-v1.0-rc.6.apk.sha256
+            Pulse-Standard-v1.0-rc.7.apk
+            Pulse-Standard-v1.0-rc.7.apk.sha256
+            Pulse-Advanced-v1.0-rc.7.apk
+            Pulse-Advanced-v1.0-rc.7.apk.sha256
           if-no-files-found: error
   publish-beta:
     needs: build
@@ -53,20 +66,20 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Pulse-APK
-      - name: Publish v1.0 RC 6 without overwriting existing releases
+      - name: Publish v1.0 RC 7 without overwriting existing releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BUILD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if gh release view v1.0-rc.6 --repo "$GH_REPO" >/dev/null 2>&1; then
-            echo "v1.0 RC 6 already exists. Leaving it unchanged."
+          if gh release view v1.0-rc.7 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "v1.0 RC 7 already exists. Leaving it unchanged."
             exit 0
           fi
-          awk -v tag="v1.0-rc.6" '$1=="##" {active=($2==tag)} active {print}' CHANGELOG.md > release-notes.md
+          awk -v tag="v1.0-rc.7" '$1=="##" {active=($2==tag)} active {print}' CHANGELOG.md > release-notes.md
           printf '\n## Notes / Notas\n\nDebug-signed test build; physical-device testing is pending. A different signing key may require uninstalling the previous beta. / Versión de prueba con firma de desarrollo; pendiente de pruebas físicas. Si cambia la firma, puede ser necesario desinstalar la beta anterior.\n\nFull history / Historial completo: https://github.com/%s/blob/main/CHANGELOG.md\n' "$GH_REPO" >> release-notes.md
-          gh release create v1.0-rc.6 "Pulse-v1.0-rc.6.apk" "Pulse-v1.0-rc.6.apk.sha256" \
+          gh release create v1.0-rc.7 "Pulse-Standard-v1.0-rc.7.apk" "Pulse-Standard-v1.0-rc.7.apk.sha256" "Pulse-Advanced-v1.0-rc.7.apk" "Pulse-Advanced-v1.0-rc.7.apk.sha256" \
             --repo "$GH_REPO" --target "$BUILD_SHA" --prerelease \
-            --title "Pulse v1.0 RC 6" \
+            --title "Pulse v1.0 RC 7" \
             --notes-file release-notes.md

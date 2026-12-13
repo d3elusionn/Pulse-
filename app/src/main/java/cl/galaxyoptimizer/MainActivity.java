@@ -147,7 +147,7 @@ public final class MainActivity extends Activity {
         primary(p,tr("Aplicar juegos","Apply gaming"),()->beginProfile("gaming",display.isChecked(),false));
         actionTile(p,"preferences",profileTitle("custom",tr("Personalizar perfil","Custom profile")),tr("Brillo, tiempo de pantalla y sincronización","Brightness, timeout and sync"),()->customProfile());
         actionTile(p,"system",tr("Centro de restauración","Restore center"),tr("Ajustes originales guardados","Saved original settings"),()->restoreCenter());
-        actionTile(p,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
+        if(AdvancedClient.supported())actionTile(p,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
         text(body,tr("Modo normal · Acciones permitidas por Android","Standard mode · Android-permitted actions"),13,MUTED,true);
         showTips("profiles");showFact("profiles");
     }
@@ -227,10 +227,10 @@ public final class MainActivity extends Activity {
         p=card();text(p,tr("Herramientas","Tools"),18,INK,true);
         actionTile(p,"specs",tr("Widget de inicio","Home screen widget"),tr("Configura el acceso directo","Configure the shortcut"),()->widgetSettings());
         actionTile(p,"maintenance",tr("Perfiles de optimización","Optimization profiles"),profileName(),()->profiles());
-        actionTile(p,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
+        if(AdvancedClient.supported())actionTile(p,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
         actionTile(p,"system",tr("Guía de optimización","Optimization guide"),tr("Recomendaciones y ajustes","Recommendations and settings"),()->guide());
         actionTile(p,"system",tr("Acerca de Pulse","About Pulse"),tr("Privacidad y versión","Privacy and version"),()->aboutPulse());
-        text(body,"Pulse v1.0 RC 6",13,MUTED,true);
+        text(body,"Pulse "+editionName()+" · v1.0 RC 7",13,MUTED,true);
         text(body,tr("Desarrollada con ChatGPT (GPT-6.2).","Developed with ChatGPT (GPT-6.2)."),12,MUTED,false);showFact("preferences");
     }
     private LinearLayout body;
@@ -1096,15 +1096,16 @@ public final class MainActivity extends Activity {
         primary(p,tr("Guardar y aplicar","Save and apply"),()->{prefs.edit().putInt("custom_brightness",slider.getProgress()+10).putInt("custom_timeout",seconds[timeout.getSelectedItemPosition()]).putBoolean("custom_sync",sync.isChecked()).apply();beginProfile("custom",true,sync.isChecked());});
         text(body,tr("Equilibrio restaura los valores guardados antes del primer cambio. El brillo personalizado desactiva el ajuste automático hasta restaurarlo.","Balanced restores settings saved before the first change. Custom brightness disables automatic brightness until restored."),13,MUTED,false);
     }
+    private String editionName(){return AdvancedClient.supported()?"Advanced":"Standard";}
     private void aboutPulse(){
-        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse · v1.0 RC 6");
+        base("about",tr("Acerca de Pulse","About Pulse"),"Pulse "+editionName()+" · v1.0 RC 7");
         LinearLayout p=card();text(p,tr("Diagnóstico y mantenimiento de Android","Android diagnostics and maintenance"),19,INK,true);
-        text(p,tr("Antes Galaxy Optimizer. Compatible con Android 7 o superior, según las funciones que permita el dispositivo.","Formerly Galaxy Optimizer. Android 7 or later, subject to device capabilities."),14,MUTED,false);
+        text(p,AdvancedClient.supported()?tr("Antes Galaxy Optimizer. Advanced: Android 7 o superior; Shizuku opcional.","Formerly Galaxy Optimizer. Advanced: Android 7 or later; optional Shizuku."):tr("Antes Galaxy Optimizer. Standard: Android 6 o superior; sin Shizuku.","Formerly Galaxy Optimizer. Standard: Android 6 or later; no Shizuku."),14,MUTED,false);
         text(p,tr("Desarrollada con ChatGPT (GPT-6.2 by OpenAI).","Developed with ChatGPT (GPT-6.2 by OpenAI)."),13,MUTED,false);
         p=card();text(p,tr("Privacidad","Privacy"),17,INK,true);
         text(p,tr("Pulse no solicita acceso a internet. Las preferencias y mediciones se almacenan localmente. Los archivos elegidos se consultan con autorización; solo se borran tras confirmar. Los permisos de uso y ajustes son opcionales. No se toman fotografías.","Pulse does not request internet access. Preferences and measurements are stored locally. Selected files are accessed with authorization; deletion requires confirmation. Usage and settings permissions are optional. No photos are taken."),14,MUTED,false);
         p=card();text(p,tr("Estado de desarrollo","Development status"),17,INK,true);
-        text(p,tr("Release Candidate: requiere pruebas físicas y firma permanente antes de considerarse estable. El modo avanzado con Shizuku todavía no está integrado.","Release Candidate: physical testing and permanent signing are required before stable release. Advanced Shizuku mode is not yet integrated."),14,MUTED,false);
+        text(p,tr("Release Candidate: requiere pruebas físicas y firma permanente antes de considerarse estable.","Release Candidate: physical testing and permanent signing are required before stable release."),14,MUTED,false);
     }
 
 
@@ -1137,6 +1138,7 @@ public final class MainActivity extends Activity {
         base("smart",tr("Optimización inteligente","Smart Optimize"),tr("Diagnóstico local según las lecturas actuales. No cambia ajustes automáticamente.","Local diagnosis based on current readings. No automatic settings changes."));
         ActivityManager.MemoryInfo mem=memory();StatFs disk=new StatFs(Environment.getDataDirectory().getPath());
         long free=disk.getAvailableBytes(),total=disk.getTotalBytes();boolean lowDisk=total>0&&free<total/10;
+        actionTile(lab,"cpu",tr("Prueba de CPU","CPU benchmark"),tr("Comparación de rendimiento local","Local performance comparison"),()->cpuBenchmarkScreen());
         LinearLayout p=card();text(p,tr("Memoria","Memory"),18,INK,true);
         text(p,bytes(mem.availMem)+tr(" disponibles"," available"),22,ACCENT,true);
         text(p,mem.lowMemory?tr("Android informa presión de memoria. Revisa las apps que no utilizas.","Android reports low memory. Review apps you are not using."):tr("Android no informa presión de memoria. No es necesario cerrar procesos por rutina.","Android does not report low memory. Routine process cleanup is unnecessary."),14,MUTED,false);
@@ -1182,7 +1184,8 @@ public final class MainActivity extends Activity {
         text(p,tr("Sincronización: ","Auto-sync: ")+(sync?(prefs.getBoolean("original_sync",true)?tr("Activada","On"):tr("Desactivada","Off")):tr("Sin copia guardada","No saved setting")),14,MUTED,false);
         if(display||sync)primary(p,tr("Restaurar ajustes guardados","Restore saved settings"),()->new AlertDialog.Builder(this).setTitle(tr("¿Restaurar ajustes?","Restore settings?")).setMessage(tr("Se volverá a Equilibrio y se intentarán restaurar los valores guardados, incluidos los que hayas cambiado manualmente después. No se restauran archivos ni procesos cerrados.","Balanced will be selected and saved settings will be restored where possible, including settings you may have manually changed since. Files and closed processes are not restored.")).setNegativeButton(tr("Cancelar","Cancel"),null).setPositiveButton(tr("Restaurar","Restore"),(d,w)->beginProfile("equilibrio",true,false)).show());
         else text(p,tr("No hay cambios guardados que restaurar.","No saved changes to restore."),14,MUTED,false);
-        button(body,tr("Restauración avanzada","Advanced restore"),()->advancedRestoreScreen());
+        if(AdvancedClient.supported())button(body,tr("Restauración avanzada","Advanced restore"),()->advancedRestoreScreen());
+        else if(!advancedPrefs().getAll().isEmpty())text(body,tr("Hay respaldos de Advanced. Instala Advanced con la misma firma para restaurarlos; no borres los datos de Pulse.","Advanced backups exist. Install Advanced with the same signing key to restore them; do not clear Pulse data."),14,INK,true);
         button(body,tr("Actualizar estado","Refresh status"),()->restoreCenter());
     }
     private void chargingMonitor(){
@@ -1214,11 +1217,13 @@ public final class MainActivity extends Activity {
     private android.content.SharedPreferences advancedPrefs(){return getSharedPreferences("advanced_restore",MODE_PRIVATE);}
     private boolean advancedOwner(){return android.os.Process.myUid()/100000==0;}
     private String advancedState(){
+        if(!AdvancedClient.supported())return "Standard";
         if(!advancedOwner())return tr("Solo usuario principal","Primary user only");
         if(!AdvancedClient.available())return tr("Shizuku v13+ no conectado","Shizuku v13+ not connected");
         return AdvancedClient.granted()?tr("Conectado y autorizado","Connected and authorized"):tr("Conectado · falta autorización","Connected · authorization required");
     }
     private void advancedScreen(){
+        if(!AdvancedClient.supported()){maintenance();return;}
         base("advanced",tr("Modo avanzado","Advanced mode"),tr("Cambios explícitos, verificables y reversibles cuando sea posible.","Explicit, verifiable changes, reversible where possible."));
         LinearLayout p=card();text(p,"Shizuku",20,INK,true);text(p,advancedState(),16,ACCENT,true);
         text(p,tr("Opcional. Instala y activa Shizuku v13 o posterior. En Android 11+ puede iniciarse mediante depuración inalámbrica sin root. No se ejecuta ninguna optimización al autorizar.","Optional. Install and start Shizuku v13 or later. On Android 11+ wireless debugging can start it without root. Authorization alone performs no optimization."),14,MUTED,false);
@@ -1226,7 +1231,7 @@ public final class MainActivity extends Activity {
             try{Intent i=getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");if(i==null)throw new IllegalStateException();startActivity(i);}
             catch(Exception e){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/")));}catch(Exception ignored){toast(tr("Shizuku no disponible","Shizuku unavailable"));}}
         });
-        if(advancedOwner()&&AdvancedClient.available()&&!AdvancedClient.granted())primary(p,tr("Autorizar Pulse","Authorize Pulse"),()->{try{rikka.shizuku.Shizuku.requestPermission(706);}catch(Exception e){toast(tr("No se pudo solicitar autorización","Could not request authorization"));}});
+        if(advancedOwner()&&AdvancedClient.available()&&!AdvancedClient.granted())primary(p,tr("Autorizar Pulse","Authorize Pulse"),()->{try{AdvancedClient.requestPermission(706);}catch(Exception e){toast(tr("No se pudo solicitar autorización","Could not request authorization"));}});
         button(p,tr("Actualizar conexión","Refresh connection"),()->advancedScreen());
         p=card();text(p,tr("Ajustes avanzados","Advanced settings"),18,INK,true);
         actionTile(p,"display",tr("Animaciones del sistema","System animations"),tr("Transiciones más rápidas; no aumenta la potencia de CPU","Faster transitions; does not increase CPU power"),()->animationScreen());
@@ -1238,7 +1243,7 @@ public final class MainActivity extends Activity {
     }
     private void advancedTask(AdvancedClient.Work work,Runnable refresh){
         if(advancedBusy){toast(tr("Hay una operación en curso","An operation is running"));return;}
-        if(!advancedOwner()||!AdvancedClient.granted()){toast(tr("Conecta y autoriza Shizuku primero","Connect and authorize Shizuku first"));return;}
+        if(!AdvancedClient.supported()||!advancedOwner()||!AdvancedClient.granted()){toast(tr("Conecta y autoriza Shizuku primero","Connect and authorize Shizuku first"));return;}
         advancedBusy=true;final int gen=generation;
         final TextView message=text(body,tr("Ejecutando y comprobando…","Running and checking…"),15,ACCENT,true);
         new Thread(()->{String result;try{result=AdvancedClient.session(getApplicationContext(),work);}catch(Exception e){result=tr("No completado: ","Not completed: ")+e.getMessage();}
@@ -1315,6 +1320,7 @@ public final class MainActivity extends Activity {
         for(String token:m.group(1).split(",")){String v=token.trim().toLowerCase(Locale.ROOT);if(v.equals(mode)||v.equals(mode.equals("standard")?"1":mode.equals("performance")?"2":"3"))return true;}return false;
     }
     private void advancedRestoreScreen(){
+        if(!AdvancedClient.supported()){restoreCenter();return;}
         base("advancedRestore",tr("Restauración avanzada","Advanced restore"),tr("Restaura valores guardados antes de aplicar cambios. Se requiere Shizuku.","Restore values saved before changes. Shizuku required."));
         Map<String,?> values=advancedPrefs().getAll();
         if(values.isEmpty())text(body,tr("No hay copias avanzadas guardadas.","No advanced backups saved."),14,MUTED,false);
@@ -1378,7 +1384,7 @@ public final class MainActivity extends Activity {
     private void maintenance(){
         base("maintenance",tr("Herramientas","Tools"),tr("Diagnóstico y mantenimiento","Diagnostics and maintenance"));
         profileStatus(true);
-        LinearLayout advanced=card();actionTile(advanced,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());
+        if(AdvancedClient.supported()){LinearLayout advanced=card();actionTile(advanced,"preferences",tr("Modo avanzado","Advanced mode"),advancedState(),()->advancedScreen());}
         LinearLayout smart=card();actionTile(smart,"maintenance","Smart Optimize",tr("Diagnóstico y recomendaciones","Diagnosis and recommendations"),()->smartOptimize());
         actionTile(smart,"preferences",tr("Aplicaciones protegidas","Protected apps"),tr("Excluir de las solicitudes de limpieza","Exclude from cleanup requests"),()->protectedAppsScreen());
         actionTile(smart,"system",tr("Centro de restauración","Restore center"),tr("Recupera ajustes previos","Recover previous settings"),()->restoreCenter());
@@ -1458,7 +1464,7 @@ public final class MainActivity extends Activity {
     }
 
     private void home(){
-        base("home","Pulse",tr("Tu dispositivo, de un vistazo.","Your device at a glance."));
+        base("home","Pulse",editionName()+" · "+tr("Tu dispositivo, de un vistazo.","Your device at a glance."));
         profileStatus(true);
         ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();am.getMemoryInfo(m);
         StatFs fs=new StatFs(Environment.getDataDirectory().getPath());long used=Math.max(0,m.totalMem-m.availMem);

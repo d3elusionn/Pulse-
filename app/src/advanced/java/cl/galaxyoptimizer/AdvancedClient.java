@@ -11,6 +11,8 @@ import rikka.shizuku.Shizuku;
 
 /** A fresh non-daemon connection for each explicit user operation. */
 final class AdvancedClient {
+    static boolean supported(){return true;}
+    static void requestPermission(int requestCode){Shizuku.requestPermission(requestCode);}
     static boolean available(){
         try{return Shizuku.pingBinder()&&!Shizuku.isPreV11()&&Shizuku.getVersion()>=13;}catch(Exception e){return false;}
     }
@@ -19,7 +21,7 @@ final class AdvancedClient {
     static String session(Context context,Work work)throws Exception{
         if(!granted())throw new IllegalStateException("Shizuku v13+ authorization required");
         Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName(context,AdvancedService.class))
-            .daemon(false).processNameSuffix("pulse_advanced").tag("pulse_advanced").version(23);
+            .daemon(false).processNameSuffix("pulse_advanced").tag("pulse_advanced").version(24);
         CountDownLatch ready=new CountDownLatch(1);
         final IAdvancedService[] holder={null};
         ServiceConnection conn=new ServiceConnection(){

@@ -4,10 +4,15 @@ android {
     compileSdk 35
     defaultConfig {
         applicationId 'cl.galaxyoptimizer'
-        minSdk 24
+        minSdk 23
         targetSdk 35
-        versionCode 23
-        versionName '1.0-rc.6'
+        versionCode 24
+        versionName '1.0-rc.7'
+    }
+    flavorDimensions += "edition"
+    productFlavors {
+        standard { dimension "edition"; minSdk 23 }
+        advanced { dimension "edition"; minSdk 24 }
     }
     buildFeatures { aidl true }
     compileOptions {
@@ -17,6 +22,6 @@ android {
 }
 
 dependencies {
-    implementation "dev.rikka.shizuku:api:13.1.5"
-    implementation "dev.rikka.shizuku:provider:13.1.5"
+    advancedImplementation "dev.rikka.shizuku:api:13.1.5"
+    advancedImplementation "dev.rikka.shizuku:provider:13.1.5"
 }
