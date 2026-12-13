@@ -1099,7 +1099,7 @@ public final class MainActivity extends Activity {
     private void aboutPulse(){
         base("about",tr("Acerca de Pulse","About Pulse"),"Pulse · v1.0 RC 6");
         LinearLayout p=card();text(p,tr("Diagnóstico y mantenimiento de Android","Android diagnostics and maintenance"),19,INK,true);
-        text(p,tr("Antes Galaxy Optimizer. Compatible con Android 6 o superior, según las funciones que permita el dispositivo.","Formerly Galaxy Optimizer. Android 6 or later, subject to device capabilities."),14,MUTED,false);
+        text(p,tr("Antes Galaxy Optimizer. Compatible con Android 7 o superior, según las funciones que permita el dispositivo.","Formerly Galaxy Optimizer. Android 7 or later, subject to device capabilities."),14,MUTED,false);
         text(p,tr("Desarrollada con ChatGPT (GPT-6.2 by OpenAI).","Developed with ChatGPT (GPT-6.2 by OpenAI)."),13,MUTED,false);
         p=card();text(p,tr("Privacidad","Privacy"),17,INK,true);
         text(p,tr("Pulse no solicita acceso a internet. Las preferencias y mediciones se almacenan localmente. Los archivos elegidos se consultan con autorización; solo se borran tras confirmar. Los permisos de uso y ajustes son opcionales. No se toman fotografías.","Pulse does not request internet access. Preferences and measurements are stored locally. Selected files are accessed with authorization; deletion requires confirmation. Usage and settings permissions are optional. No photos are taken."),14,MUTED,false);
