@@ -4,22 +4,22 @@ Android maintenance, hardware diagnostics and device monitoring. Formerly Galaxy
 
 Mantenimiento, diagnóstico de hardware y monitorización de Android. Antes Galaxy Optimizer. Compatible con dispositivos de distintas marcas que ejecuten Android 6.0 o superior (Standard) o Android 7.0 o superior (Advanced).
 
-**Release candidate 8:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
+**Release candidate 9:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
 
 ## Current download / Descarga actual
 
-**Pulse v1.0 RC 8** — two editions / dos ediciones.
+**Pulse v1.0 RC 9** — two editions / dos ediciones.
 
 | Edition / Edición | Minimum Android | Download / Descarga |
 | --- | --- | --- |
-| Standard | 6.0 (API 23) | [APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.8/Pulse-Standard-v1.0-rc.8.apk) · [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.8/Pulse-Standard-v1.0-rc.8.apk.sha256) |
-| Advanced | 7.0 (API 24) | [APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.8/Pulse-Advanced-v1.0-rc.8.apk) · [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.8/Pulse-Advanced-v1.0-rc.8.apk.sha256) |
+| Standard | 6.0 (API 23) | [APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.9/Pulse-Standard-v1.0-rc.9.apk) · [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.9/Pulse-Standard-v1.0-rc.9.apk.sha256) |
+| Advanced | 7.0 (API 24) | [APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.9/Pulse-Advanced-v1.0-rc.9.apk) · [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.9/Pulse-Advanced-v1.0-rc.9.apk.sha256) |
 
 Both include diagnostics, cleaning, basic profiles, device lab and CPU benchmark. Only Advanced includes Shizuku libraries and privileged tools. Both use the same application ID, so they replace one another rather than coexist; same-signature installation is required. Restore advanced settings before switching to Standard, and restore all saved changes before uninstalling or clearing data. Debug signing keys may differ across releases.
 
 Ambas incluyen diagnóstico, limpieza, perfiles básicos, laboratorio y prueba de CPU. Solo Advanced incorpora bibliotecas de Shizuku y herramientas privilegiadas. Comparten identificador de aplicación, por lo que se sustituyen entre sí; se requiere la misma firma. Restaura los ajustes avanzados antes de pasar a Standard y todos los ajustes antes de desinstalar o borrar datos. Las firmas de desarrollo pueden variar entre versiones.
 
-[Release notes / Notas de la versión](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.8)
+[Release notes / Notas de la versión](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.9)
 
 Independent repository for Pulse releases, starting with RC 3. / Repositorio independiente de Pulse, a partir de RC 3.
 
@@ -61,6 +61,10 @@ Estos son ejemplos de equipos que podrían ejecutar el APK si su **versión inst
 On Android 14+, RAM management opens system options rather than closing other apps automatically. On older versions Android may ignore requests to close background processes. Hardware readings, widget behavior and file access depend on the system and manufacturer. See [Android platform restrictions](https://developer.android.com/about/versions/14/behavior-changes-all#kill-background-processes).
 
 En Android 14 o superior, la gestión de RAM abre opciones del sistema en lugar de cerrar otras apps automáticamente. En versiones anteriores Android puede ignorar solicitudes de cierre de procesos. Las lecturas de hardware, los widgets y el acceso a archivos dependen del sistema y fabricante.
+
+## Pulse v1.0 RC 9
+
+Advanced: optional movable floating FPS counter. Select a game in Advanced mode → FPS Monitor, allow overlay permission, then enable the counter. Samples presented frames for an identifiable SurfaceFlinger layer roughly once per second. Shows — FPS when reliable data is unavailable, not display Hz. Close with × or Stop counter in Pulse; ends at screen-off or after 30 minutes. Uses a user-initiated foreground service only while active; no screen capture, accessibility access or automatic startup. OEM support, measurement accuracy and overhead need physical testing. Standard has no overlay service or permissions.
 
 ## Pulse v1.0 RC 8
 
