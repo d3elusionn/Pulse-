@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'cl.galaxyoptimizer'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cl.galaxyoptimizer'
+        minSdk 23
+        targetSdk 35
+        versionCode 20
+        versionName '1.0-rc.3'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

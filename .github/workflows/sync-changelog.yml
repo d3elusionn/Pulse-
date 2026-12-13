@@ -1,0 +1,35 @@
+name: Sync release changelogs
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'CHANGELOG.md'
+      - '.github/workflows/sync-changelog.yml'
+permissions:
+  contents: write
+concurrency:
+  group: release-changelog-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.repository == 'd3elusionn/Pulse-'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update notes on existing public beta releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            if ! gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
+              echo "Release $tag does not exist yet; skipping."
+              continue
+            fi
+            awk -v tag="$tag" '$1=="##" {active=($2==tag)} active {print}' CHANGELOG.md > release-notes.md
+            test -s release-notes.md
+            printf '\n## Notes / Notas\n\nDebug-signed test build; physical-device testing is pending. A different signing key may require uninstalling the previous beta. / Versión de prueba con firma de desarrollo; pendiente de pruebas físicas. Si cambia la firma, puede ser necesario desinstalar la beta anterior.\n\nFull history / Historial completo: https://github.com/%s/blob/main/CHANGELOG.md\n' "$GH_REPO" >> release-notes.md
+            gh release edit "$tag" --repo "$GH_REPO" --notes-file release-notes.md
+          done < <(awk '$1=="##" && $2 ~ /^v[0-9]/ {print $2}' CHANGELOG.md)

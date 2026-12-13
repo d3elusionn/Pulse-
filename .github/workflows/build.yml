@@ -1,0 +1,72 @@
+name: Compilar APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - '.github/workflows/sync-changelog.yml'
+permissions:
+  contents: read
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare preinstalled Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Prepare downloadable APK
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Pulse-v1.0-rc.3.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs --min-sdk-version 23 Pulse-v1.0-rc.3.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Pulse-v1.0-rc.3.apk > apk-info.txt
+          grep -Fx "sdkVersion:'23'" apk-info.txt
+          sha256sum Pulse-v1.0-rc.3.apk > Pulse-v1.0-rc.3.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pulse-APK
+          path: |
+            Pulse-v1.0-rc.3.apk
+            Pulse-v1.0-rc.3.apk.sha256
+          if-no-files-found: error
+  publish-beta:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.repository == 'd3elusionn/Pulse-'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Pulse-APK
+      - name: Publish v1.0 RC 3 without overwriting existing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.0-rc.3 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "v1.0 RC 3 already exists. Leaving it unchanged."
+            exit 0
+          fi
+          awk -v tag="v1.0-rc.3" '$1=="##" {active=($2==tag)} active {print}' CHANGELOG.md > release-notes.md
+          printf '\n## Notes / Notas\n\nDebug-signed test build; physical-device testing is pending. A different signing key may require uninstalling the previous beta. / Versión de prueba con firma de desarrollo; pendiente de pruebas físicas. Si cambia la firma, puede ser necesario desinstalar la beta anterior.\n\nFull history / Historial completo: https://github.com/%s/blob/main/CHANGELOG.md\n' "$GH_REPO" >> release-notes.md
+          gh release create v1.0-rc.3 "Pulse-v1.0-rc.3.apk" "Pulse-v1.0-rc.3.apk.sha256" \
+            --repo "$GH_REPO" --target "$BUILD_SHA" --prerelease \
+            --title "Pulse v1.0 RC 3" \
+            --notes-file release-notes.md
