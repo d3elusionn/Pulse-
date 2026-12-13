@@ -4,15 +4,15 @@ Android maintenance, hardware diagnostics and device monitoring. Formerly Galaxy
 
 Mantenimiento, diagnóstico de hardware y monitorización de Android. Antes Galaxy Optimizer. Compatible con dispositivos de distintas marcas que ejecuten Android 6.0 o superior.
 
-**Release candidate 5:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
+**Release candidate 6:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
 
 ## Current download / Descarga actual
 
-**Pulse v1.0 RC 5** — newest development build / versión de desarrollo más reciente.
+**Pulse v1.0 RC 6** — newest development build / versión de desarrollo más reciente.
 
-- [Download APK / Descargar APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.5/Pulse-v1.0-rc.5.apk)
-- [Release notes / Notas de la versión](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.5)
-- [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.5/Pulse-v1.0-rc.5.apk.sha256)
+- [Download APK / Descargar APK](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.6/Pulse-v1.0-rc.6.apk)
+- [Release notes / Notas de la versión](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.6)
+- [SHA-256](https://github.com/d3elusionn/Pulse-/releases/download/v1.0-rc.6/Pulse-v1.0-rc.6.apk.sha256)
 
 Independent repository for Pulse releases, starting with RC 3. / Repositorio independiente de Pulse, a partir de RC 3.
 
@@ -54,6 +54,16 @@ Estos son ejemplos de equipos que podrían ejecutar el APK si su **versión inst
 On Android 14+, RAM management opens system options rather than closing other apps automatically. On older versions Android may ignore requests to close background processes. Hardware readings, widget behavior and file access depend on the system and manufacturer. See [Android platform restrictions](https://developer.android.com/about/versions/14/behavior-changes-all#kill-background-processes).
 
 En Android 14 o superior, la gestión de RAM abre opciones del sistema en lugar de cerrar otras apps automáticamente. En versiones anteriores Android puede ignorar solicitudes de cierre de procesos. Las lecturas de hardware, los widgets y el acceso a archivos dependen del sistema y fabricante.
+
+## Pulse v1.0 RC 6
+
+- Optional Advanced Mode using Shizuku v13+, primary Android user only. See [Shizuku setup](https://shizuku.rikka.app/guide/setup/). Standard mode remains available without it.
+- System animation scales with original-value backup and readback.
+- Explicit force-stop of eligible selected third-party apps with protected app exclusions. This may interrupt notifications and background work; reopen the app to resume use.
+- Native Game Mode for Android-classified games where the manufacturer exposes readable and supported modes, with backup and readback.
+- Advanced Restore Center: restore saved animation/game-mode values before uninstalling or clearing Pulse data.
+- Single-thread SHA-256 CPU workload benchmark with three-round median, saved baseline, temperature check and comparison.
+- Adds Shizuku API/provider 13.1.5. No persistent Pulse daemon, arbitrary shell input, kernel changes or thermal bypass. Physical testing required. Debloater, resolution/refresh control, ART tuning and other benchmark workloads are not implemented in this stage.
 
 ## Pulse v1.0 RC 5
 
