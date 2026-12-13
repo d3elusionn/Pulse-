@@ -3,6 +3,22 @@
 All notable changes are documented here in reverse chronological order.
 Todos los cambios relevantes se documentan aquí, de la versión más reciente a la más antigua.
 
+## v1.0-rc.5 — 2026-12-13
+
+### English
+
+- Expanded camera metadata: normal and maximum-resolution sensor arrays, high-resolution JPEG outputs, physical sensor size, optical/electronic stabilization, ISO, exposure, zoom and RAW support.
+- Video stream sizes with theoretical frame rates, auto-exposure FPS ranges and reported high-speed modes.
+- Clarifies pixel binning and manufacturer restrictions; unavailable metadata is not fabricated. No camera capture, new permissions or dependencies.
+
+### Español
+
+- Especificaciones ampliadas de cámaras: matriz normal y de máxima resolución, JPEG de alta resolución, tamaño físico del sensor, estabilización óptica/electrónica, ISO, exposición, zoom y RAW.
+- Tamaños de salida de video con FPS teóricos, rangos de exposición automática y modos de alta velocidad reportados.
+- Aclara el agrupamiento de píxeles y las restricciones del fabricante. Sin captura de cámara, nuevos permisos ni dependencias.
+
+Physical testing pending / Pruebas físicas pendientes.
+
 ## v1.0-rc.4 — 2026-12-12
 
 ### English
