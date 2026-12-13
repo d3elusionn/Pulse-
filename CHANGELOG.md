@@ -3,6 +3,28 @@
 All notable changes are documented here in reverse chronological order.
 Todos los cambios relevantes se documentan aquí, de la versión más reciente a la más antigua.
 
+## v1.0-rc.6 — 2026-12-13
+
+### English
+
+- Optional Advanced Mode (Shizuku v13+, primary user).
+- Reversible system animation settings with original-value backup and readback.
+- Explicit force-stop of eligible user apps, with protected app checks and confirmation.
+- Native Game Mode query and supported mode changes with saved originals and readback.
+- Advanced restoration for saved values.
+- Short SHA-256 CPU throughput benchmark with median of three rounds, temperature checks and saved baseline.
+- Shizuku API/provider dependency; scoped on-demand service, no permanent daemon or arbitrary commands. Physical testing pending. No guaranteed performance improvement. Restore settings before clearing app data or uninstalling.
+
+### Español
+
+- Modo avanzado opcional (Shizuku v13+, usuario principal).
+- Animaciones del sistema reversibles con respaldo y lectura posterior.
+- Detención explícita de apps de usuario elegibles, con protección y confirmación.
+- Consulta y cambio de modos de juego nativos compatibles con respaldo y verificación.
+- Centro de restauración avanzado.
+- Prueba breve de rendimiento SHA-256 en CPU, mediana de tres rondas, comprobación térmica y referencia guardada.
+- Dependencia de Shizuku API/provider; servicio bajo demanda con operaciones limitadas, sin demonio permanente ni comandos arbitrarios. Pruebas físicas pendientes. No se garantiza una mejora de rendimiento. Restaurar antes de borrar los datos o desinstalar Pulse.
+
 ## v1.0-rc.5 — 2026-12-13
 
 ### English
