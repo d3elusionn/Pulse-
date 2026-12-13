@@ -21,7 +21,7 @@ final class AdvancedClient {
     static String session(Context context,Work work)throws Exception{
         if(!granted())throw new IllegalStateException("Shizuku v13+ authorization required");
         Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName(context,AdvancedService.class))
-            .daemon(false).processNameSuffix("pulse_advanced").tag("pulse_advanced").version(24);
+            .daemon(false).processNameSuffix("pulse_advanced").tag("pulse_advanced").version(25);
         CountDownLatch ready=new CountDownLatch(1);
         final IAdvancedService[] holder={null};
         ServiceConnection conn=new ServiceConnection(){
