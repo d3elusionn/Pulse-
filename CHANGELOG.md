@@ -3,6 +3,26 @@
 All notable changes are documented here in reverse chronological order.
 Todos los cambios relevantes se documentan aquí, de la versión más reciente a la más antigua.
 
+## v1.0-rc.4 — 2026-12-12
+
+### English
+
+**Improved**
+- Display: current refresh rate, all unique Android-reported supported refresh rates and maximum detected rate.
+- Shows rates at the active resolution separately when they differ from the complete list.
+- Device specifications overview shows maximum detected refresh rate; device-specific display facts include available rates.
+- Detected from Android display modes without hardcoded model specifications. Adaptive rates not exposed by Android may be absent.
+
+### Español
+
+**Mejorado**
+- Pantalla: frecuencia actual, todas las frecuencias compatibles únicas que informa Android y frecuencia máxima detectada.
+- Frecuencias a la resolución activa por separado cuando difieren del listado completo.
+- Resumen de especificaciones con la frecuencia máxima detectada y curiosidades basadas en los modos disponibles.
+- Detección mediante los modos de pantalla de Android, sin valores fijos por modelo. Algunas frecuencias adaptativas no expuestas por Android pueden no aparecer.
+
+No new permissions or dependencies / Sin permisos ni dependencias nuevos. Physical testing pending / Pruebas físicas pendientes.
+
 ## v1.0-rc.3 — 2026-12-12
 
 ### English
