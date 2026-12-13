@@ -87,6 +87,9 @@ public final class AdvancedService extends IAdvancedService.Stub {
         String[] p=size.split("x");int w=Integer.parseInt(p[0]),h=Integer.parseInt(p[1]);
         if(w<480||h<480||w>8192||h>8192)throw new SecurityException("Size outside safe range");
     }
+    private String cachedLayerPkg="";
+    private Set<String> cachedLayers=new HashSet<>();
+    private long cachedLayerTime=0;
     private String layerList(String pkg)throws Exception{
         userPackage(pkg);
         StringBuilder found=new StringBuilder();
@@ -94,11 +97,16 @@ public final class AdvancedService extends IAdvancedService.Stub {
             if(line.length()>400||!line.contains(pkg)||!(line.contains("SurfaceView")||line.contains("BLAST")))continue;
             found.append(line).append('\n');
         }
-        return found.toString().trim();
+        String result=found.toString().trim();
+        cachedLayerPkg=pkg;cachedLayers=new HashSet<>(Arrays.asList(result.split("\\r?\\n")));cachedLayerTime=SystemClock.elapsedRealtime();
+        return result;
     }
     private String frames(String pkg,String layer)throws Exception{
         userPackage(pkg);
         if(layer==null||layer.length()>400||!Arrays.asList(layerList(pkg).split("\\r?\\n")).contains(layer))throw new SecurityException("Layer unavailable");
+        return readFrames(layer);
+    }
+    private String readFrames(String layer)throws Exception{
         String raw=run("/system/bin/dumpsys","SurfaceFlinger","--latency",layer);
         StringBuilder result=new StringBuilder();
         for(String line:raw.split("\\r?\\n")){
@@ -108,10 +116,15 @@ public final class AdvancedService extends IAdvancedService.Stub {
         return result.toString().trim();
     }
 
+    private boolean layerExpired(){return SystemClock.elapsedRealtime()-cachedLayerTime>6500;}
     @Override public synchronized String execute(String action,String key,String value){
         if(ownerUid<0||ownerUid/100000!=0||Binder.getCallingUid()!=ownerUid)throw new SecurityException("Unauthorized caller");
         idle.removeCallbacks(exit);
         try{
+            if("liveFrames".equals(action)){
+                if(!cachedLayerPkg.equals(key)||layerExpired()||value==null||value.isEmpty()||!cachedLayers.contains(value))throw new SecurityException("Layer discovery required");
+                return "OK\n"+readFrames(value);
+            }
             ownerUser();
             switch(action){
                 case "readAnimation":
