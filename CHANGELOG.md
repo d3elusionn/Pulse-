@@ -3,6 +3,22 @@
 All notable changes are documented here in reverse chronological order.
 Todos los cambios relevantes se documentan aquí, de la versión más reciente a la más antigua.
 
+## v1.0-rc.9 — 2026-12-13
+
+### English
+
+- Advanced: movable floating FPS counter over the selected app with approximately one-second updates, a close button and an in-app stop control.
+- Explicit overlay authorization and Shizuku required. Uses recent SurfaceFlinger presentation timestamps, not screen refresh rate or internal engine FPS. Shows unavailable when there is insufficient reliable data.
+- User-started foreground service only during measurement; stops at screen-off, on request, or after 30 minutes. Separate session; no screen capture or accessibility permissions.
+- Existing 15-second test remains available. Standard retains Android 6+ without the overlay permission or service. Physical testing pending.
+
+### Español
+
+- Advanced: contador flotante desplazable sobre la app seleccionada, actualizado aproximadamente cada segundo, con botón de cierre y detención desde Pulse.
+- Requiere autorización de superposición y Shizuku. Usa timestamps recientes de presentación de SurfaceFlinger, no Hz ni FPS internos del motor. Indica datos no disponibles si no hay una medición fiable.
+- Servicio en primer plano iniciado por el usuario solo durante la medición; termina al apagar pantalla, manualmente o a los 30 minutos. Sin captura de pantalla ni permisos de accesibilidad.
+- Se conserva la prueba de 15 segundos. Standard mantiene Android 6+ sin servicio ni permiso de superposición. Pruebas físicas pendientes.
+
 ## v1.0-rc.8 — 2026-12-13
 
 ### English
