@@ -1,8 +1,8 @@
 # Pulse
 
-Android maintenance, hardware diagnostics and device monitoring. Formerly Galaxy Optimizer. Designed for compatible devices across manufacturers running Android 6.0 or later. Developed with ChatGPT (GPT-6.2 by OpenAI).
+Android maintenance, hardware diagnostics and device monitoring. Formerly Galaxy Optimizer. Designed for compatible devices across manufacturers running Android 7.0 or later. Developed with ChatGPT (GPT-6.2 by OpenAI).
 
-Mantenimiento, diagnóstico de hardware y monitorización de Android. Antes Galaxy Optimizer. Compatible con dispositivos de distintas marcas que ejecuten Android 6.0 o superior.
+Mantenimiento, diagnóstico de hardware y monitorización de Android. Antes Galaxy Optimizer. Compatible con dispositivos de distintas marcas que ejecuten Android 7.0 o superior.
 
 **Release candidate 6:** the app keeps the legacy application ID `cl.galaxyoptimizer` to support updates when signing keys match. It is not yet a stable release. Pulse now has its own repository. The original Galaxy Optimizer repository preserves the earlier development history.
 
@@ -28,11 +28,11 @@ Independent repository for Pulse releases, starting with RC 3. / Repositorio ind
 | Samsung Galaxy J2 Core (SM-J260 series) | Android 8.1 | Intended / Prevista |
 | Samsung Galaxy A02 (SM-A022 series) | Android 10 | Intended / Prevista |
 | Samsung Galaxy A11 (SM-A115 series) | Android 10 | Intended / Prevista |
-| Other Samsung Galaxy and other Android brands | Android 6.0+ | Potential / Potencial |
+| Other Samsung Galaxy and other Android brands | Android 7.0+ | Potential / Potencial |
 
 Minimum Android version for the APK is 6.0 (API 23). The listed phone models are design targets, not a certified device list. Android version and OEM restrictions determine which features work. Physical tests on these models are not yet confirmed.
 
-La versión mínima del APK es Android 6.0 (API 23). Los modelos indicados son objetivos de diseño, no una lista certificada. Las funciones dependen de la versión de Android y de las restricciones del fabricante. Aún no se han confirmado pruebas físicas en estos modelos.
+La versión mínima del APK es Android 7.0 (API 24). Los modelos indicados son objetivos de diseño, no una lista certificada. Las funciones dependen de la versión de Android y de las restricciones del fabricante. Aún no se han confirmado pruebas físicas en estos modelos.
 
 ## Additional potentially compatible phones / Otros teléfonos potencialmente compatibles
 
@@ -42,20 +42,22 @@ Estos son ejemplos de equipos que podrían ejecutar el APK si su **versión inst
 
 | Example models / Modelos de ejemplo | Requirement / Requisito |
 | --- | --- |
-| Samsung Galaxy J1 (2016), J2 (2016), J3 (2016/2017), J5/J7 (2015–2017), J2 Prime, J7 Prime | Android 6.0+ required |
-| Samsung Galaxy J2 Core, J4, J4 Core, J6, J8 | Android 6.0+ required |
-| Samsung Galaxy A01, A01 Core, A02, A03, A04, A05, A06, A10, A11, A12, A13, A14, A15, A20, A21s, A30, A50, A51, A52, A54, A55 | Android 6.0+ required |
-| Samsung Galaxy M10, M12, M20, M21, M31, M32; S6–S24; Note 8–20 families | Android 6.0+ required |
-| Motorola Moto E4, E5, E6, E7, E13, G4, G5, G6, G7, G8, G9, G Power, G54, G84, G85, G86 | Android 6.0+ required |
-| Xiaomi Redmi 4A, 5A, 6A, 7A, 8A, 9A, 10A, 12C; Redmi Note 5–13 families; POCO M3, X3, X5 | Android 6.0+ required |
-| Huawei Y5/Y6/Y7/Y9 (2018–2019), P20 Lite, P30 Lite; Nokia 1/2/3/5/6 series; LG K10 (2017), K40, K50 | Android 6.0+ required |
-| Google Pixel, OnePlus, OPPO, Realme, Vivo, Honor and other Android smartphones | Android 6.0+ required |
+| Samsung Galaxy J1 (2016), J2 (2016), J3 (2016/2017), J5/J7 (2015–2017), J2 Prime, J7 Prime | Android 7.0+ required |
+| Samsung Galaxy J2 Core, J4, J4 Core, J6, J8 | Android 7.0+ required |
+| Samsung Galaxy A01, A01 Core, A02, A03, A04, A05, A06, A10, A11, A12, A13, A14, A15, A20, A21s, A30, A50, A51, A52, A54, A55 | Android 7.0+ required |
+| Samsung Galaxy M10, M12, M20, M21, M31, M32; S6–S24; Note 8–20 families | Android 7.0+ required |
+| Motorola Moto E4, E5, E6, E7, E13, G4, G5, G6, G7, G8, G9, G Power, G54, G84, G85, G86 | Android 7.0+ required |
+| Xiaomi Redmi 4A, 5A, 6A, 7A, 8A, 9A, 10A, 12C; Redmi Note 5–13 families; POCO M3, X3, X5 | Android 7.0+ required |
+| Huawei Y5/Y6/Y7/Y9 (2018–2019), P20 Lite, P30 Lite; Nokia 1/2/3/5/6 series; LG K10 (2017), K40, K50 | Android 7.0+ required |
+| Google Pixel, OnePlus, OPPO, Realme, Vivo, Honor and other Android smartphones | Android 7.0+ required |
 
 On Android 14+, RAM management opens system options rather than closing other apps automatically. On older versions Android may ignore requests to close background processes. Hardware readings, widget behavior and file access depend on the system and manufacturer. See [Android platform restrictions](https://developer.android.com/about/versions/14/behavior-changes-all#kill-background-processes).
 
 En Android 14 o superior, la gestión de RAM abre opciones del sistema en lugar de cerrar otras apps automáticamente. En versiones anteriores Android puede ignorar solicitudes de cierre de procesos. Las lecturas de hardware, los widgets y el acceso a archivos dependen del sistema y fabricante.
 
 ## Pulse v1.0 RC 6
+
+**Compatibility / Compatibilidad:** Shizuku 13.1.5 requires Android 7.0 (API 24) or later, even in standard mode of this APK. Android 6.0 devices can continue using [RC 5](https://github.com/d3elusionn/Pulse-/releases/tag/v1.0-rc.5), without Shizuku. / Shizuku 13.1.5 exige Android 7.0 (API 24) o superior, incluso en el modo normal de este APK. Los equipos con Android 6.0 pueden seguir usando RC 5, sin Shizuku.
 
 - Optional Advanced Mode using Shizuku v13+, primary Android user only. See [Shizuku setup](https://shizuku.rikka.app/guide/setup/). Standard mode remains available without it.
 - System animation scales with original-value backup and readback.
@@ -228,7 +230,7 @@ References: [Android BatteryManager](https://developer.android.com/reference/and
 
 ## Compatibility / Compatibilidad
 
-Minimum Android 6.0 (API 23); target API 35. Intended for Galaxy J2 Prime, J2 Core, A02, A11 and other compatible devices. Physical device testing is pending.
+Minimum Android 7.0 (API 24); target API 35. Intended for Galaxy J2 Prime, J2 Core, A02, A11 and other compatible devices. Physical device testing is pending.
 
 Android 14+ restricts background-process termination to the caller's own app; manual settings are offered instead. Android 11+ may limit the app list and accessible folders. The app cannot directly clear other apps' caches or change CPU settings. Closing processes can interrupt tasks or notifications. APK installers and temporary files may be useful; review them before deleting. The app supports Spanish and English. Optional usage access is used locally only.
 
