@@ -1,5 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <queries><package android:name="moe.shizuku.privileged.api"/></queries>
+    <queries>
+        <package android:name="moe.shizuku.privileged.api"/>
+        <package android:name="com.samsung.android.app.tips"/>
+        <package android:name="com.samsung.android.voc"/>
+        <package android:name="com.samsung.android.samsungmembers"/>
+        <package android:name="com.facebook.katana"/>
+        <package android:name="com.netflix.mediaclient"/>
+        <package android:name="com.microsoft.office.officehubrow"/>
+        <package android:name="com.microsoft.skydrive"/>
+        <package android:name="com.spotify.music"/>
+    </queries>
     <application>
         <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
     </application>
